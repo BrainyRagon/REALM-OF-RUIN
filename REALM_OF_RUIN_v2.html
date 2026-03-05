@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔️ REALM OF RUIN</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #f0c040; --dark: #07070f; --panel: #0f0f1c; --border: #252545;
+  --red: #e03050; --blue: #4080ff; --green: #40c060; --purple: #9060ff;
+  --text: #d0d0f0; --coin: #ffd700; --rare: #4090ff; --epic: #b060ff; --legendary: #ff9020;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--dark); color: var(--text);
+  font-family: 'Press Start 2P', monospace; min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; overflow-x: hidden;
+  background-image: radial-gradient(ellipse at 20% 0%, #1a0a3a 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 100%, #0a1a3a 0%, transparent 50%);
+}
+h1 { font-size: clamp(1rem,4vw,1.8rem); color: var(--gold); text-shadow: 0 0 20px #f0c04088,4px 4px 0 #7a6020; letter-spacing:4px; padding:20px 16px 6px; text-align:center; }
+.subtitle { font-family:'VT323',monospace; font-size:1.2rem; color:#8080b0; letter-spacing:2px; margin-bottom:16px; }
+.game-container { width:100%; max-width:980px; padding:0 10px 40px; }
+
+/* ===== CLASS SELECT ===== */
+#class-select-screen { width:100%; max-width:960px; padding:0 12px 40px; }
+.cs-title { font-size:0.7rem; color:var(--gold); text-align:center; letter-spacing:3px; margin-bottom:6px; }
+.cs-sub { font-family:'VT323',monospace; font-size:1.1rem; color:#6060a0; text-align:center; margin-bottom:28px; }
+.class-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+@media(max-width:600px){ .class-cards { grid-template-columns:1fr; } }
+.class-card {
+  background:var(--panel); border:2px solid var(--border); border-radius:6px; padding:20px 16px;
+  cursor:pointer; transition:all 0.2s; display:flex; flex-direction:column; gap:10px; position:relative; overflow:hidden;
+}
+.class-card:hover { transform:translateY(-4px); }
+.class-card.warrior:hover  { border-color:#e03050; box-shadow:0 0 30px #e0305044; }
+.class-card.mage:hover     { border-color:#9060ff; box-shadow:0 0 30px #9060ff44; }
+.class-card.rogue:hover    { border-color:#40c060; box-shadow:0 0 30px #40c06044; }
+.class-card.selected.warrior  { border-color:#e03050; box-shadow:0 0 40px #e0305066; }
+.class-card.selected.mage     { border-color:#9060ff; box-shadow:0 0 40px #9060ff66; }
+.class-card.selected.rogue    { border-color:#40c060; box-shadow:0 0 40px #40c06066; }
+.cc-sprite { font-size:4rem; text-align:center; }
+.cc-name { font-size:0.7rem; text-align:center; letter-spacing:2px; }
+.cc-name.warrior { color:#e03050; } .cc-name.mage { color:#9060ff; } .cc-name.rogue { color:#40c060; }
+.cc-desc { font-family:'VT323',monospace; font-size:1rem; color:#7070a0; text-align:center; line-height:1.5; }
+.cc-stats { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:4px; }
+.cc-stat { font-size:0.35rem; color:#6060a0; display:flex; justify-content:space-between; padding:3px 6px; background:#0a0a14; border-radius:2px; }
+.cc-stat span:last-child { color:var(--gold); }
+.cc-passive { font-size:0.32rem; color:#806040; background:#14100a; border:1px solid #403010; border-radius:2px; padding:5px 6px; margin-top:2px; text-align:center; line-height:1.5; }
+.cc-passive b { color:#e0a040; }
+.cc-skills { margin-top:6px; border-top:1px solid var(--border); padding-top:8px; }
+.cc-skill-title { font-size:0.35rem; color:#50507a; margin-bottom:6px; letter-spacing:1px; }
+.cc-skill { font-family:'VT323',monospace; font-size:0.9rem; color:#9090b0; margin-bottom:3px; }
+.cc-skill b { color:#c0c0e0; }
+.start-btn {
+  width:100%; margin-top:24px; font-family:'Press Start 2P',monospace; font-size:0.65rem;
+  padding:14px; background:var(--gold); color:#0a0a0a; border:none; border-radius:3px;
+  cursor:pointer; letter-spacing:1px; box-shadow:0 4px 0 #7a6020; transition:all 0.1s;
+}
+.start-btn:hover { transform:translateY(-2px); box-shadow:0 6px 0 #7a6020; }
+.start-btn:active { transform:translateY(2px); box-shadow:0 2px 0 #7a6020; }
+.start-btn:disabled { opacity:0.3; cursor:not-allowed; transform:none; }
+
+/* ===== LAYOUT ===== */
+.main-layout { display:grid; grid-template-columns:1fr 260px; gap:10px; }
+@media(max-width:720px){ .main-layout { grid-template-columns:1fr; } }
+
+/* ===== ARENA ===== */
+.arena {
+  background:var(--panel); border:2px solid var(--border); border-radius:4px;
+  box-shadow:0 0 40px #00000088; padding:20px 12px; display:flex;
+  justify-content:space-between; align-items:flex-end; gap:16px; min-height:200px;
+  position:relative; overflow:hidden;
+}
+.arena::before {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background: repeating-linear-gradient(0deg,transparent,transparent 39px,#ffffff05 39px,#ffffff05 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,#ffffff05 39px,#ffffff05 40px);
+}
+.arena-bg { position:absolute; inset:0; opacity:0.06; pointer-events:none; font-size:6rem; display:flex; align-items:center; justify-content:center; z-index:0; }
+.character { display:flex; flex-direction:column; align-items:center; gap:6px; flex:1; z-index:1; }
+.char-sprite { font-size:clamp(3.5rem,10vw,6rem); line-height:1; filter:drop-shadow(0 4px 12px #00000088); transition:transform 0.15s,filter 0.3s; user-select:none; }
+.char-sprite.attack-anim { animation:attackPulse 0.4s ease-out; }
+.char-sprite.hurt-anim { animation:hurtShake 0.4s ease-out; filter:drop-shadow(0 0 16px #ff2020) brightness(2); }
+.char-sprite.dead { filter:grayscale(1) opacity(0.4); transform:rotate(-15deg) translateY(10px); }
+@keyframes attackPulse { 0%{transform:scale(1)} 30%{transform:scale(1.3) translateX(18px)} 100%{transform:scale(1)} }
+@keyframes hurtShake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+@keyframes floatDmg { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-60px) scale(1.4)} }
+@keyframes coinPop { 0%{opacity:1;transform:translateY(0) scale(1.2)} 100%{opacity:0;transform:translateY(-50px)} }
+@keyframes lootDrop { 0%{opacity:0;transform:translateY(-20px) scale(0.8)} 60%{transform:translateY(4px) scale(1.1)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1} }
+@keyframes shopSlide { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+@keyframes purchasePulse { 0%,100%{box-shadow:0 0 0 #f0c04000} 50%{box-shadow:0 0 24px #f0c04099} }
+@keyframes gearGlow { 0%,100%{box-shadow:0 0 6px #40c06044} 50%{box-shadow:0 0 16px #40c060aa} }
+@keyframes rageGlow { 0%,100%{filter:drop-shadow(0 0 8px #ff2020)} 50%{filter:drop-shadow(0 0 24px #ff4020) brightness(1.3)} }
+@keyframes slideDown { from{opacity:0;transform:translateY(-30px) scale(0.95)} to{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes traderBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+@keyframes bossEntry { 0%{transform:scale(0.5) rotate(-10deg);opacity:0} 60%{transform:scale(1.2) rotate(3deg)} 100%{transform:scale(1) rotate(0);opacity:1} }
+
+.char-name { font-size:0.45rem; color:var(--gold); text-align:center; }
+.hp-bar-wrap { width:100%; max-width:110px; }
+.hp-label { font-size:0.4rem; color:#8080a0; margin-bottom:2px; display:flex; justify-content:space-between; }
+.hp-bar { height:9px; background:#1a1a2a; border:1px solid #3a3a5a; border-radius:2px; overflow:hidden; }
+.hp-fill { height:100%; transition:width 0.5s ease,background 0.5s; border-radius:2px; }
+.hp-fill.high { background:linear-gradient(90deg,#40c060,#80e080); }
+.hp-fill.mid  { background:linear-gradient(90deg,#e0a020,#f0c040); }
+.hp-fill.low  { background:linear-gradient(90deg,#e03050,#f06080); }
+.mp-bar { height:5px; background:#1a1a2a; border:1px solid #3a3a5a; border-radius:2px; overflow:hidden; margin-top:2px; }
+.mp-fill { height:100%; background:linear-gradient(90deg,#4080ff,#80b0ff); transition:width 0.5s; border-radius:2px; }
+.xp-bar { height:4px; background:#1a1a2a; border:1px solid #3a2a5a; border-radius:2px; overflow:hidden; margin-top:2px; }
+.xp-fill { height:100%; background:linear-gradient(90deg,#9060ff,#c090ff); transition:width 0.5s; border-radius:2px; }
+.vs-text { font-size:clamp(0.9rem,3vw,1.3rem); color:var(--border); flex:0; z-index:1; }
+.status-icons { display:flex; gap:3px; font-size:0.85rem; min-height:1.1rem; }
+.float-damage { position:absolute; font-family:'Press Start 2P',monospace; font-size:0.9rem; font-weight:bold; pointer-events:none; z-index:100; animation:floatDmg 0.9s ease-out forwards; }
+.float-coin { position:absolute; font-family:'Press Start 2P',monospace; font-size:0.6rem; pointer-events:none; z-index:100; color:var(--coin); animation:coinPop 1s ease-out forwards; }
+.rage-indicator { font-size:0.3rem; color:#ff4020; text-align:center; letter-spacing:1px; min-height:0.9rem; }
+.rage-indicator.active { animation:rageGlow 0.8s infinite; }
+
+/* ===== MESSAGE BOX ===== */
+.message-box { background:#080814; border:2px solid var(--border); border-top:none; padding:10px 14px; min-height:64px; font-family:'VT323',monospace; font-size:1.25rem; line-height:1.5; color:#c0c0e0; }
+.msg-line { animation:fadeIn 0.3s ease; }
+
+/* ===== ACTION BUTTONS ===== */
+.actions { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px; }
+@media(max-width:500px){ .actions { grid-template-columns:repeat(2,1fr); } }
+.btn { font-family:'Press Start 2P',monospace; font-size:0.45rem; padding:10px 4px; border:2px solid; border-radius:3px; cursor:pointer; background:transparent; transition:all 0.1s; letter-spacing:0.5px; display:flex; flex-direction:column; align-items:center; gap:5px; color:inherit; }
+.btn-icon { font-size:1.2rem; }
+.btn-cost { font-size:0.35rem; color:#5070b0; }
+.btn:disabled { opacity:0.3; cursor:not-allowed; }
+.btn:active:not(:disabled) { transform:scale(0.96); }
+.btn-attack { color:var(--red); border-color:#501020; } .btn-attack:hover:not(:disabled) { background:#501020; box-shadow:0 0 14px #e0305055; }
+.btn-skill1 { color:var(--purple); border-color:#301050; } .btn-skill1:hover:not(:disabled) { background:#301050; box-shadow:0 0 14px #9060ff55; }
+.btn-skill2 { color:var(--gold); border-color:#503010; } .btn-skill2:hover:not(:disabled) { background:#503010; box-shadow:0 0 14px #f0c04055; }
+.btn-heal   { color:var(--green); border-color:#105030; } .btn-heal:hover:not(:disabled)   { background:#105030; box-shadow:0 0 14px #40c06055; }
+
+/* ===== STATS ROW ===== */
+.stats-row { display:flex; justify-content:space-between; gap:6px; margin-top:10px; flex-wrap:wrap; }
+.stat-box { background:var(--panel); border:1px solid var(--border); border-radius:3px; padding:6px 8px; flex:1; text-align:center; min-width:50px; }
+.stat-box.gold-box { border-color:#504010; background:#12100a; }
+.stat-label { font-size:0.35rem; color:#505080; }
+.stat-value { font-size:0.6rem; color:var(--gold); margin-top:3px; }
+.stat-value.coin-val { color:var(--coin); }
+.enemy-queue { display:flex; gap:10px; margin-top:10px; justify-content:center; flex-wrap:wrap; }
+.enemy-preview { font-size:1.4rem; background:var(--panel); border:1px solid var(--border); border-radius:3px; padding:5px 8px; opacity:0.5; font-family:'VT323'; display:flex; align-items:center; gap:4px; }
+.enemy-preview.active { opacity:1; border-color:var(--gold); }
+.enemy-preview .ep-name { font-size:0.75rem; color:#8080b0; }
+.enemy-preview.boss-preview { border-color:#ff9020; opacity:0.7; animation:gearGlow 2s infinite; }
+
+/* ===== SHOP ===== */
+.shop-toggle { margin-top:10px; width:100%; font-family:'Press Start 2P',monospace; font-size:0.5rem; padding:9px; background:#141000; border:2px solid #604010; color:var(--coin); border-radius:3px; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:10px; }
+.shop-toggle:hover { background:#201800; box-shadow:0 0 16px #f0c04033; }
+.shop-panel { background:#0c0c14; border:2px solid #604010; border-top:none; padding:14px; animation:shopSlide 0.2s ease; display:none; }
+.shop-panel.open { display:block; }
+.shop-title { font-size:0.5rem; color:var(--coin); text-align:center; letter-spacing:2px; margin-bottom:12px; text-shadow:0 0 10px #f0c04055; }
+.shop-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; }
+.shop-item { background:#0a0a18; border:1px solid #252535; border-radius:4px; padding:10px 8px; display:flex; flex-direction:column; gap:5px; position:relative; transition:border-color 0.2s,box-shadow 0.2s; }
+.shop-item:not(.maxed):not(.cant-afford) { cursor:pointer; }
+.shop-item:not(.maxed):not(.cant-afford):hover { border-color:#806020; box-shadow:0 0 12px #f0c04033; }
+.shop-item.maxed { opacity:0.5; } .shop-item.cant-afford { opacity:0.38; }
+.shop-item-icon { font-size:1.3rem; text-align:center; }
+.shop-item-name { font-size:0.38rem; color:#e0d090; text-align:center; }
+.shop-item-desc { font-family:'VT323',monospace; font-size:0.82rem; color:#606088; text-align:center; line-height:1.3; }
+.shop-item-cost { font-size:0.38rem; color:var(--coin); text-align:center; }
+.level-pips { display:flex; gap:3px; justify-content:center; margin-top:1px; }
+.pip { width:7px; height:7px; border-radius:50%; background:#202030; border:1px solid #303050; }
+.pip.filled { background:var(--coin); border-color:#c09020; }
+.upgrade-badge { position:absolute; top:3px; right:5px; font-size:0.3rem; color:var(--green); }
+
+/* ===== RIGHT PANEL ===== */
+.right-panel { display:flex; flex-direction:column; gap:10px; }
+.panel-box { background:var(--panel); border:2px solid var(--border); border-radius:4px; padding:12px; }
+.panel-title { font-size:0.45rem; color:var(--gold); letter-spacing:2px; margin-bottom:10px; text-align:center; border-bottom:1px solid var(--border); padding-bottom:6px; }
+
+/* ===== EQUIPMENT SLOTS ===== */
+.equip-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+.equip-center { grid-column:2; }
+.gear-slot {
+  width:100%; aspect-ratio:1; background:#08080f; border:2px dashed #282840; border-radius:4px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  cursor:default; position:relative; transition:border-color 0.2s, box-shadow 0.2s;
+  min-height:52px;
+}
+.gear-slot.drag-over { border-color:#f0c040; box-shadow:0 0 16px #f0c04066; border-style:solid; }
+.gear-slot.has-item { border-style:solid; cursor:pointer; }
+.gear-slot.has-item:hover { box-shadow:0 0 10px #f0c04033; }
+.gear-slot-label { font-size:0.28rem; color:#383858; letter-spacing:0.5px; }
+.gear-slot-icon { font-size:1.4rem; line-height:1; }
+.gear-slot-name { font-size:0.28rem; color:#a090c0; text-align:center; line-height:1.2; max-width:52px; word-break:break-word; }
+.gear-slot-bonus { font-size:0.28rem; color:var(--green); text-align:center; }
+.gear-slot.common.has-item   { border-color:#555570; }
+.gear-slot.uncommon.has-item { border-color:#40c060; }
+.gear-slot.rare.has-item     { border-color:#4090ff; }
+.gear-slot.epic.has-item     { border-color:#b060ff; }
+.gear-slot.legendary.has-item{ border-color:#ff9020; animation:gearGlow 2s infinite; }
+
+/* ===== INVENTORY ===== */
+.inv-controls { display:flex; gap:6px; margin-bottom:8px; }
+.inv-btn { font-family:'Press Start 2P',monospace; font-size:0.3rem; padding:5px 8px; border-radius:3px; border:1px solid; cursor:pointer; transition:all 0.15s; background:transparent; }
+.inv-btn-sell { color:#ff9040; border-color:#603010; } .inv-btn-sell:hover { background:#301008; }
+.inv-btn-sell.active { background:#401008; border-color:#ff6020; color:#ffb060; box-shadow:0 0 10px #ff602033; }
+.inv-btn-junk { color:#a060ff; border-color:#401060; } .inv-btn-junk:hover { background:#180820; }
+.inv-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+.inv-cell {
+  aspect-ratio:1; background:#06060e; border:1px solid #202030; border-radius:3px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  cursor:default; position:relative; transition:all 0.15s; min-height:44px;
+}
+.inv-cell.has-item { cursor:grab; } .inv-cell.has-item:active { cursor:grabbing; }
+.inv-cell.has-item:hover { border-color:#5050a0; background:#0c0c20; }
+.inv-cell.drag-over { border-color:#f0c040; background:#1a1400; }
+.inv-cell.dragging { opacity:0.4; }
+.inv-cell.common.has-item   { border-color:#404055; }
+.inv-cell.uncommon.has-item { border-color:#306040; }
+.inv-cell.rare.has-item     { border-color:#204080; }
+.inv-cell.epic.has-item     { border-color:#502080; }
+.inv-cell.legendary.has-item{ border-color:#804010; }
+.inv-item-icon { font-size:1.3rem; line-height:1; }
+.inv-item-name { font-size:0.25rem; color:#8080a0; text-align:center; line-height:1.1; max-width:40px; word-break:break-word; }
+.rarity-dot { width:5px; height:5px; border-radius:50%; position:absolute; top:3px; right:3px; }
+.rarity-common    { background:#606070; }
+.rarity-uncommon  { background:#40c060; }
+.rarity-rare      { background:#4090ff; }
+.rarity-epic      { background:#b060ff; }
+.rarity-legendary { background:#ff9020; }
+.sell-price-tag { position:absolute; bottom:2px; left:0; right:0; text-align:center; font-size:0.22rem; color:#ffd700; background:#1a1000cc; border-radius:0 0 2px 2px; display:none; }
+.sell-mode .inv-cell.has-item .sell-price-tag { display:block; }
+.sell-mode .inv-cell.has-item { cursor:pointer; }
+.sell-mode .inv-cell.has-item:hover { border-color:#ff9040; background:#180a00; box-shadow:0 0 8px #ff904033; }
+
+/* ===== GEAR TOOLTIP ===== */
+.gear-tooltip {
+  position:fixed; z-index:500; background:#0a0a18; border:1px solid var(--border);
+  border-radius:4px; padding:10px 12px; pointer-events:none; display:none;
+  min-width:160px; max-width:220px;
+}
+.gear-tooltip.visible { display:block; }
+.gt-name { font-size:0.42rem; margin-bottom:4px; }
+.gt-name.common    { color:#a0a0b0; }
+.gt-name.uncommon  { color:#40c060; }
+.gt-name.rare      { color:#4090ff; }
+.gt-name.epic      { color:#b060ff; }
+.gt-name.legendary { color:#ff9020; }
+.gt-type  { font-family:'VT323',monospace; font-size:0.85rem; color:#505080; margin-bottom:6px; }
+.gt-stat  { font-family:'VT323',monospace; font-size:0.9rem; color:var(--green); }
+.gt-hint  { font-family:'VT323',monospace; font-size:0.8rem; color:#404060; margin-top:6px; border-top:1px solid #202030; padding-top:4px; }
+
+/* ===== LOOT POPUP ===== */
+.loot-popup {
+  position:fixed; bottom:80px; left:50%; transform:translateX(-50%);
+  background:#0a0a18; border:2px solid #404060; border-radius:5px; padding:10px 16px;
+  z-index:400; display:flex; align-items:center; gap:10px; animation:lootDrop 0.4s ease;
+  box-shadow:0 4px 30px #00000088;
+}
+.loot-popup.uncommon { border-color:#40c060; }
+.loot-popup.rare     { border-color:#4090ff; box-shadow:0 0 20px #4090ff44; }
+.loot-popup.epic     { border-color:#b060ff; box-shadow:0 0 20px #b060ff44; }
+.loot-popup.legendary{ border-color:#ff9020; box-shadow:0 0 30px #ff902066; }
+.loot-icon { font-size:2rem; }
+.loot-text { display:flex; flex-direction:column; gap:2px; }
+.loot-found { font-size:0.35rem; color:#5050a0; letter-spacing:1px; }
+.loot-name { font-size:0.45rem; }
+.loot-name.common    { color:#a0a0c0; }
+.loot-name.uncommon  { color:#40c060; }
+.loot-name.rare      { color:#4090ff; }
+.loot-name.epic      { color:#b060ff; }
+.loot-name.legendary { color:#ff9020; }
+.loot-stats { font-family:'VT323',monospace; font-size:0.9rem; color:#60a060; }
+
+/* ===== OVERLAY ===== */
+.overlay { position:fixed; inset:0; background:#000000cc; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; z-index:200; backdrop-filter:blur(4px); }
+.overlay h2 { font-size:clamp(1.2rem,5vw,2.5rem); text-align:center; padding:0 16px; }
+.overlay .result-icon { font-size:4.5rem; }
+.big-btn { font-family:'Press Start 2P',monospace; font-size:0.65rem; padding:14px 28px; background:var(--gold); color:#0a0a0a; border:none; border-radius:3px; cursor:pointer; letter-spacing:1px; transition:all 0.1s; box-shadow:0 4px 0 #7a6020; }
+.big-btn:hover { transform:translateY(-2px); box-shadow:0 6px 0 #7a6020; }
+.wave-badge { font-size:0.45rem; color:#8080b0; text-align:center; }
+.overlay-gold { font-family:'VT323',monospace; font-size:1.3rem; color:var(--coin); }
+
+/* ===== TUTORIAL ===== */
+.tutorial-overlay { position:fixed; inset:0; background:#000000e0; display:flex; align-items:center; justify-content:center; z-index:1000; backdrop-filter:blur(6px); }
+.tutorial-box { background:#0a0a1a; border:2px solid #4040a0; border-radius:8px; width:min(680px,94vw); padding:28px 24px; animation:slideDown 0.4s ease; box-shadow:0 0 60px #4040a055; }
+.tut-header { display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+.tut-icon { font-size:2.5rem; }
+.tut-title { font-size:0.65rem; color:var(--gold); letter-spacing:2px; line-height:1.5; }
+.tut-sub { font-family:'VT323',monospace; font-size:1rem; color:#6060a0; margin-top:4px; }
+.tut-content { font-family:'VT323',monospace; font-size:1.1rem; color:#a0a0c0; line-height:1.8; margin-bottom:20px; }
+.tut-content b { color:#e0e0f0; }
+.tut-content .tut-row { display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; padding:10px; background:#0c0c20; border-radius:4px; border-left:3px solid #3030a0; }
+.tut-row-icon { font-size:1.4rem; flex-shrink:0; }
+.tut-dots { display:flex; gap:6px; justify-content:center; margin-bottom:16px; }
+.tut-dot { width:8px; height:8px; border-radius:50%; background:#202040; border:1px solid #303060; cursor:pointer; transition:all 0.2s; }
+.tut-dot.active { background:var(--gold); border-color:#c09020; }
+.tut-nav { display:flex; gap:10px; justify-content:space-between; align-items:center; }
+.tut-btn { font-family:'Press Start 2P',monospace; font-size:0.45rem; padding:10px 16px; border-radius:3px; cursor:pointer; transition:all 0.1s; border:2px solid; }
+.tut-btn-next { background:var(--gold); color:#0a0a0a; border-color:#c09020; box-shadow:0 3px 0 #7a6020; }
+.tut-btn-next:hover { transform:translateY(-1px); }
+.tut-btn-skip { background:transparent; color:#404060; border-color:#303050; }
+.tut-btn-skip:hover { color:#6060a0; border-color:#505080; }
+.tut-step { font-size:0.35rem; color:#404060; }
+
+/* ===== TRADER OVERLAY ===== */
+.trader-overlay { position:fixed; inset:0; background:#000000d0; display:flex; align-items:center; justify-content:center; z-index:300; backdrop-filter:blur(6px); padding:16px; }
+.trader-box { background:#0a0810; border:2px solid #806010; border-radius:8px; width:min(780px,96vw); max-height:90vh; overflow-y:auto; padding:24px; animation:slideDown 0.4s ease; box-shadow:0 0 60px #80601055; }
+.trader-header { text-align:center; margin-bottom:20px; }
+.trader-sprite { font-size:3.5rem; animation:traderBob 2s ease-in-out infinite; display:inline-block; }
+.trader-title { font-size:0.7rem; color:var(--gold); letter-spacing:3px; margin:8px 0 4px; }
+.trader-sub { font-family:'VT323',monospace; font-size:1.1rem; color:#806010; font-style:italic; }
+.trader-gold { font-family:'VT323',monospace; font-size:1.2rem; color:var(--coin); text-align:center; margin-bottom:16px; padding:8px; background:#140e00; border:1px solid #604010; border-radius:3px; }
+.trader-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; margin-bottom:20px; }
+.trader-item { background:#0c0a14; border:2px solid #303030; border-radius:6px; padding:14px 10px; display:flex; flex-direction:column; gap:6px; transition:all 0.2s; }
+.trader-item:not(.sold):not(.cant-afford-t) { cursor:pointer; }
+.trader-item:not(.sold):not(.cant-afford-t):hover { transform:translateY(-3px); box-shadow:0 4px 20px #f0c04033; }
+.trader-item.uncommon-t { border-color:#40c06066; }
+.trader-item.uncommon-t:not(.sold):not(.cant-afford-t):hover { border-color:#40c060; }
+.trader-item.rare-t { border-color:#4090ff55; }
+.trader-item.rare-t:not(.sold):not(.cant-afford-t):hover { border-color:#4090ff; }
+.trader-item.epic-t { border-color:#b060ff55; }
+.trader-item.epic-t:not(.sold):not(.cant-afford-t):hover { border-color:#b060ff; }
+.trader-item.legendary-t { border-color:#ff902055; animation:gearGlow 2s infinite; }
+.trader-item.legendary-t:not(.sold):not(.cant-afford-t):hover { border-color:#ff9020; }
+.trader-item.sold { opacity:0.35; }
+.trader-item.cant-afford-t { opacity:0.4; }
+.trader-item-icon { font-size:2rem; text-align:center; }
+.trader-item-name { font-size:0.4rem; text-align:center; }
+.trader-item-name.common    { color:#a0a0b0; }
+.trader-item-name.uncommon  { color:#40c060; }
+.trader-item-name.rare      { color:#4090ff; }
+.trader-item-name.epic      { color:#b060ff; }
+.trader-item-name.legendary { color:#ff9020; }
+.trader-item-rarity { font-size:0.3rem; color:#404060; text-align:center; letter-spacing:1px; }
+.trader-item-stats { font-family:'VT323',monospace; font-size:0.9rem; color:#60a060; text-align:center; line-height:1.4; }
+.trader-item-price { font-size:0.4rem; color:var(--coin); text-align:center; padding:4px; background:#141000; border-radius:2px; margin-top:auto; }
+.trader-item.sold .trader-item-price::before { content:'✅ PURCHASED'; }
+.trader-item.sold .trader-item-price span { display:none; }
+.trader-leave { display:block; width:100%; font-family:'Press Start 2P',monospace; font-size:0.6rem; padding:14px; background:transparent; border:2px solid #604010; color:#a08020; border-radius:3px; cursor:pointer; transition:all 0.2s; letter-spacing:1px; }
+.trader-leave:hover { background:#201400; color:var(--gold); box-shadow:0 0 20px #f0c04033; }
+.trader-wave-badge { font-size:0.35rem; color:#403010; text-align:center; margin-bottom:10px; }
+
+/* ===== SELL NOTIFICATION ===== */
+.sell-notif { position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#141000; border:2px solid #c09020; border-radius:4px; padding:8px 16px; z-index:500; font-family:'VT323',monospace; font-size:1.1rem; color:var(--coin); animation:lootDrop 0.3s ease; white-space:nowrap; }
+
+/* ===== CHEAT MENU ===== */
+@keyframes cheatIn { from{opacity:0;transform:translateX(100%) scale(0.95)} to{opacity:1;transform:translateX(0) scale(1)} }
+@keyframes cheatGold { 0%{transform:scale(1)} 40%{transform:scale(1.3);color:#fff700} 100%{transform:scale(1)} }
+.cheat-menu { position:fixed; top:18px; right:18px; width:270px; background:#060610; border:2px solid #ff2060; border-radius:6px; z-index:9999; box-shadow:0 0 40px #ff206055; display:none; flex-direction:column; overflow:hidden; animation:cheatIn 0.25s cubic-bezier(0.34,1.56,0.64,1); }
+.cheat-menu.visible { display:flex; }
+.cheat-header { background:#120008; border-bottom:1px solid #ff2060; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; }
+.cheat-title { font-size:0.45rem; color:#ff4080; letter-spacing:2px; text-shadow:0 0 10px #ff206088; }
+.cheat-hint { font-size:0.3rem; color:#501030; }
+.cheat-body { padding:12px; display:flex; flex-direction:column; gap:9px; }
+.cheat-label { font-size:0.3rem; color:#501030; letter-spacing:1px; margin-bottom:2px; }
+.cheat-gold-row { display:flex; gap:5px; }
+.cheat-input { font-family:'Press Start 2P',monospace; font-size:0.45rem; background:#0a0010; border:1px solid #401028; color:var(--coin); border-radius:3px; padding:7px 9px; width:100%; outline:none; }
+.cheat-input:focus { border-color:#ff2060; }
+.cbtn { font-family:'Press Start 2P',monospace; font-size:0.35rem; padding:7px 9px; border-radius:3px; border:none; cursor:pointer; transition:all 0.1s; white-space:nowrap; }
+.cbtn:active { transform:scale(0.95); }
+.cbtn-gold { background:#281400; color:var(--coin); border:1px solid #603010; } .cbtn-gold:hover { background:#402000; }
+.cheat-quick { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+.cbtn-sm { font-family:'Press Start 2P',monospace; font-size:0.3rem; padding:6px 3px; border-radius:3px; cursor:pointer; border:1px solid; background:transparent; display:flex; flex-direction:column; align-items:center; gap:3px; color:inherit; transition:all 0.1s; }
+.cbtn-sm .ci { font-size:0.9rem; }
+.cbtn-sm:active { transform:scale(0.92); }
+.cbtn-hp  { color:#e06080; border-color:#501028; } .cbtn-hp:hover  { background:#200010; }
+.cbtn-mp  { color:#6080ff; border-color:#182050; } .cbtn-mp:hover  { background:#080820; }
+.cbtn-xp  { color:#a060ff; border-color:#381260; } .cbtn-xp:hover  { background:#140820; }
+.cbtn-kill{ color:#ff8040; border-color:#501808; } .cbtn-kill:hover{ background:#200800; }
+.cbtn-god { color:#ffd700; border-color:#604000; } .cbtn-god:hover { background:#181000; }
+.cbtn-nuke{ color:#ff3050; border-color:#500818; } .cbtn-nuke:hover{ background:#180000; }
+.cheat-div { height:1px; background:#280818; }
+.cheat-status { font-family:'VT323',monospace; font-size:0.9rem; color:#ff4080; text-align:center; min-height:1rem; opacity:0; transition:opacity 0.2s; }
+.cheat-status.show { opacity:1; }
+.god-badge { font-size:0.3rem; color:#ffd700; text-align:center; display:none; letter-spacing:1px; }
+.god-badge.on { display:block; animation:cheatGold 0.4s; }
+.keybind-hint { position:fixed; bottom:14px; right:14px; font-family:'Press Start 2P',monospace; font-size:0.3rem; color:#25082a; z-index:100; pointer-events:none; }
+</style>
+</head>
+<body>
+<h1>⚔ REALM OF RUIN ⚔</h1>
+<p class="subtitle">A TURN-BASED ADVENTURE</p>
+
+<!-- CLASS SELECT -->
+<div id="class-select-screen">
+  <div class="cs-title">CHOOSE YOUR CLASS</div>
+  <div class="cs-sub">Your hero, your destiny</div>
+  <div class="class-cards">
+
+    <div class="class-card warrior" onclick="selectClass('warrior')" id="card-warrior">
+      <div class="cc-sprite">⚔️</div>
+      <div class="cc-name warrior">WARRIOR</div>
+      <div class="cc-desc">Master of steel. Absorbs punishment and dishes it right back. Best for beginners.</div>
+      <div class="cc-stats">
+        <div class="cc-stat"><span>HP</span><span>180</span></div>
+        <div class="cc-stat"><span>ATK</span><span>24</span></div>
+        <div class="cc-stat"><span>DEF</span><span>16</span></div>
+        <div class="cc-stat"><span>MP</span><span>55</span></div>
+      </div>
+      <div class="cc-passive">⚔️ <b>RAGE</b> — Below 30% HP: +40% ATK</div>
+      <div class="cc-skills">
+        <div class="cc-skill-title">SKILLS</div>
+        <div class="cc-skill">🛡️ <b>Shield Bash</b> — stun + damage (18MP)</div>
+        <div class="cc-skill">🌀 <b>Whirlwind</b> — 3-hit all foes (28MP)</div>
+        <div class="cc-skill">🏰 <b>Fortify</b> — heal + block 2 hits (22MP)</div>
+      </div>
+    </div>
+
+    <div class="class-card mage" onclick="selectClass('mage')" id="card-mage">
+      <div class="cc-sprite">🧙</div>
+      <div class="cc-name mage">MAGE</div>
+      <div class="cc-desc">Devastating arcane power. Fragile but annihilates foes. Advanced class.</div>
+      <div class="cc-stats">
+        <div class="cc-stat"><span>HP</span><span>95</span></div>
+        <div class="cc-stat"><span>ATK</span><span>32</span></div>
+        <div class="cc-stat"><span>DEF</span><span>5</span></div>
+        <div class="cc-stat"><span>MP</span><span>100</span></div>
+      </div>
+      <div class="cc-passive">🔮 <b>SPELLCRAFT</b> — All spells cost 15% less MP</div>
+      <div class="cc-skills">
+        <div class="cc-skill-title">SKILLS</div>
+        <div class="cc-skill">🔥 <b>Fireball</b> — high dmg + burn DoT (15MP)</div>
+        <div class="cc-skill">❄️ <b>Blizzard</b> — freeze + 3-hit (30MP)</div>
+        <div class="cc-skill">💊 <b>Arcane Mend</b> — heal HP, cure ailments (20MP)</div>
+      </div>
+    </div>
+
+    <div class="class-card rogue" onclick="selectClass('rogue')" id="card-rogue">
+      <div class="cc-sprite">🗡️</div>
+      <div class="cc-name rogue">ROGUE</div>
+      <div class="cc-desc">Swift and deadly. High crit, bleeds enemies, vanishes in smoke. Skilled class.</div>
+      <div class="cc-stats">
+        <div class="cc-stat"><span>HP</span><span>115</span></div>
+        <div class="cc-stat"><span>ATK</span><span>26</span></div>
+        <div class="cc-stat"><span>DEF</span><span>8</span></div>
+        <div class="cc-stat"><span>MP</span><span>65</span></div>
+      </div>
+      <div class="cc-passive">🎯 <b>COMBO</b> — Consecutive attacks stack +6% damage (max 3)</div>
+      <div class="cc-skills">
+        <div class="cc-skill-title">SKILLS</div>
+        <div class="cc-skill">🗡️ <b>Backstab</b> — guaranteed crit (18MP)</div>
+        <div class="cc-skill">🩸 <b>Bleed</b> — % HP damage over 3 turns (20MP)</div>
+        <div class="cc-skill">💨 <b>Smoke Bomb</b> — evade + heal + combo reset (22MP)</div>
+      </div>
+    </div>
+
+  </div>
+  <button class="start-btn" id="start-btn" onclick="startGame()" disabled>SELECT A CLASS TO BEGIN</button>
+</div>
+
+<!-- MAIN GAME (hidden initially) -->
+<div class="game-container" id="game-screen" style="display:none">
+  <div class="main-layout">
+    <!-- LEFT: Battle + Actions -->
+    <div>
+      <div class="arena" id="arena">
+        <div class="arena-bg" id="arena-bg">🏔️</div>
+        <div class="character">
+          <div class="status-icons" id="hero-status"></div>
+          <div class="char-sprite" id="hero-sprite">🧙</div>
+          <div class="char-name" id="hero-name">HERO</div>
+          <div class="rage-indicator" id="rage-indicator"></div>
+          <div class="hp-bar-wrap">
+            <div class="hp-label"><span>HP</span><span id="hero-hp-text">100/100</span></div>
+            <div class="hp-bar"><div class="hp-fill high" id="hero-hp-bar" style="width:100%"></div></div>
+            <div class="mp-bar"><div class="mp-fill" id="hero-mp-bar" style="width:100%"></div></div>
+            <div class="hp-label" style="margin-top:1px"><span>MP</span><span id="hero-mp-text">50/50</span></div>
+            <div class="xp-bar"><div class="xp-fill" id="hero-xp-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="vs-text">VS</div>
+        <div class="character">
+          <div class="status-icons" id="enemy-status"></div>
+          <div class="char-sprite" id="enemy-sprite">👹</div>
+          <div class="char-name" id="enemy-name">ENEMY</div>
+          <div class="hp-bar-wrap">
+            <div class="hp-label"><span>HP</span><span id="enemy-hp-text">80/80</span></div>
+            <div class="hp-bar"><div class="hp-fill high" id="enemy-hp-bar" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="message-box" id="message-box"><div class="msg-line">Choose your action...</div></div>
+      <div class="actions" id="actions">
+        <button class="btn btn-attack" id="btn-attack" onclick="playerAction('attack')">
+          <span class="btn-icon">⚔️</span>ATTACK<span class="btn-cost">FREE</span>
+        </button>
+        <button class="btn btn-skill1" id="btn-skill1" onclick="playerAction('skill1')">
+          <span class="btn-icon" id="sk1-icon">✨</span><span id="sk1-name">SKILL1</span><span class="btn-cost" id="sk1-cost">0 MP</span>
+        </button>
+        <button class="btn btn-skill2" id="btn-skill2" onclick="playerAction('skill2')">
+          <span class="btn-icon" id="sk2-icon">💥</span><span id="sk2-name">SKILL2</span><span class="btn-cost" id="sk2-cost">0 MP</span>
+        </button>
+        <button class="btn btn-heal" id="btn-heal" onclick="playerAction('heal')">
+          <span class="btn-icon" id="heal-icon">💊</span><span id="heal-name">HEAL</span><span class="btn-cost" id="heal-cost">0 MP</span>
+        </button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-label">WAVE</div><div class="stat-value" id="stat-wave">1</div></div>
+        <div class="stat-box"><div class="stat-label">SCORE</div><div class="stat-value" id="stat-score">0</div></div>
+        <div class="stat-box"><div class="stat-label">KILLS</div><div class="stat-value" id="stat-kills">0</div></div>
+        <div class="stat-box"><div class="stat-label">LVL</div><div class="stat-value" id="stat-level">1</div></div>
+        <div class="stat-box gold-box"><div class="stat-label">💰 GOLD</div><div class="stat-value coin-val" id="stat-gold">0</div></div>
+      </div>
+      <div class="enemy-queue" id="enemy-queue"></div>
+      <button class="shop-toggle" id="shop-toggle-btn" onclick="toggleShop()">
+        🏪 UPGRADE SHOP <span id="shop-gold-badge" style="background:#201000;padding:2px 7px;border-radius:2px;margin-left:6px">💰 0</span>
+      </button>
+      <div class="shop-panel" id="shop-panel">
+        <div class="shop-title">⚗ UPGRADES & CONSUMABLES ⚗</div>
+        <div class="shop-grid" id="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Equipment + Inventory -->
+    <div class="right-panel">
+      <div class="panel-box">
+        <div class="panel-title">⚔ EQUIPMENT</div>
+        <div class="equip-grid" id="equip-grid">
+          <div class="gear-slot" id="slot-head"   data-slot="head"   ondragover="slotDragOver(event)" ondrop="slotDrop(event,'head')"   ondragleave="slotDragLeave(event)"><span class="gear-slot-label">HEAD</span><span class="gear-slot-icon">🪖</span></div>
+          <div class="gear-slot equip-center" id="slot-chest" data-slot="chest" ondragover="slotDragOver(event)" ondrop="slotDrop(event,'chest')" ondragleave="slotDragLeave(event)"><span class="gear-slot-label">CHEST</span><span class="gear-slot-icon">🥻</span></div>
+          <div class="gear-slot" id="slot-hands"  data-slot="hands"  ondragover="slotDragOver(event)" ondrop="slotDrop(event,'hands')"  ondragleave="slotDragLeave(event)"><span class="gear-slot-label">HANDS</span><span class="gear-slot-icon">🧤</span></div>
+          <div class="gear-slot" id="slot-weapon" data-slot="weapon" ondragover="slotDragOver(event)" ondrop="slotDrop(event,'weapon')" ondragleave="slotDragLeave(event)"><span class="gear-slot-label">WEAPON</span><span class="gear-slot-icon">⚔️</span></div>
+          <div class="gear-slot equip-center" id="slot-legs"  data-slot="legs"  ondragover="slotDragOver(event)" ondrop="slotDrop(event,'legs')"  ondragleave="slotDragLeave(event)"><span class="gear-slot-label">LEGS</span><span class="gear-slot-icon">👖</span></div>
+          <div class="gear-slot" id="slot-ring"   data-slot="ring"   ondragover="slotDragOver(event)" ondrop="slotDrop(event,'ring')"   ondragleave="slotDragLeave(event)"><span class="gear-slot-label">RING</span><span class="gear-slot-icon">💍</span></div>
+          <div></div>
+          <div class="gear-slot equip-center" id="slot-boots" data-slot="boots" ondragover="slotDragOver(event)" ondrop="slotDrop(event,'boots')" ondragleave="slotDragLeave(event)"><span class="gear-slot-label">BOOTS</span><span class="gear-slot-icon">👢</span></div>
+          <div></div>
+        </div>
+        <div style="font-family:'VT323',monospace;font-size:0.8rem;color:#303050;text-align:center;margin-top:8px">Drag to equip • Dbl-click to unequip</div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">🎒 INVENTORY</div>
+        <div class="inv-controls">
+          <button class="inv-btn inv-btn-sell" id="sell-mode-btn" onclick="toggleSellMode()">💰 SELL MODE</button>
+          <button class="inv-btn inv-btn-junk" onclick="sellAllCommon()">🗑 SELL JUNK</button>
+        </div>
+        <div class="inv-grid" id="inv-grid"></div>
+        <div style="font-family:'VT323',monospace;font-size:0.75rem;color:#303050;text-align:center;margin-top:6px" id="inv-hint">Drag to equip slot • Dbl-click to auto-equip</div>
+      </div>
+
+      <div class="panel-box" style="padding:10px">
+        <div class="panel-title" style="margin-bottom:6px">📊 HERO STATS</div>
+        <div id="hero-full-stats" style="font-family:'VT323',monospace;font-size:0.85rem;color:#7070a0;line-height:1.7"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GEAR TOOLTIP -->
+<div class="gear-tooltip" id="gear-tooltip">
+  <div class="gt-name" id="gt-name"></div>
+  <div class="gt-type" id="gt-type"></div>
+  <div id="gt-stats"></div>
+  <div class="gt-hint" id="gt-hint"></div>
+</div>
+
+<!-- TUTORIAL OVERLAY -->
+<div class="tutorial-overlay" id="tutorial-overlay" style="display:none">
+  <div class="tutorial-box">
+    <div class="tut-header">
+      <div class="tut-icon" id="tut-icon">⚔️</div>
+      <div>
+        <div class="tut-title" id="tut-title">WELCOME TO REALM OF RUIN</div>
+        <div class="tut-sub" id="tut-sub">A turn-based RPG adventure</div>
+      </div>
+    </div>
+    <div class="tut-content" id="tut-content"></div>
+    <div class="tut-dots" id="tut-dots"></div>
+    <div class="tut-nav">
+      <button class="tut-btn tut-btn-skip" onclick="closeTutorial()">SKIP TUTORIAL</button>
+      <span class="tut-step" id="tut-step">1 / 5</span>
+      <button class="tut-btn tut-btn-next" id="tut-next-btn" onclick="tutorialNext()">NEXT ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRADER OVERLAY -->
+<div class="trader-overlay" id="trader-overlay" style="display:none">
+  <div class="trader-box">
+    <div class="trader-header">
+      <div class="trader-sprite">🧝</div>
+      <div class="trader-title">✦ MYSTERIOUS TRADER ✦</div>
+      <div class="trader-sub">"Finest wares in all the realm, adventurer..."</div>
+    </div>
+    <div class="trader-wave-badge" id="trader-wave-badge">TRADER VISIT — WAVE 3</div>
+    <div class="trader-gold" id="trader-gold">💰 Your Gold: 0</div>
+    <div class="trader-grid" id="trader-grid"></div>
+    <button class="trader-leave" onclick="closeTrader()">⚔️ LEAVE SHOP — CONTINUE TO BATTLE</button>
+  </div>
+</div>
+
+<!-- CHEAT MENU -->
+<div class="cheat-menu" id="cheat-menu">
+  <div class="cheat-header"><span class="cheat-title">☠ CHEAT CONSOLE</span><span class="cheat-hint">[ ` ] CLOSE</span></div>
+  <div class="cheat-body">
+    <div>
+      <div class="cheat-label">💰 ADD GOLD</div>
+      <div class="cheat-gold-row">
+        <input class="cheat-input" id="cheat-gold-input" type="number" value="500" min="1" max="999999">
+        <button class="cbtn cbtn-gold" onclick="cheatAddGold()">ADD</button>
+      </div>
+    </div>
+    <div>
+      <div class="cheat-label">⚡ QUICK CHEATS</div>
+      <div class="cheat-quick">
+        <button class="cbtn-sm cbtn-hp"   onclick="cheatFullHp()"><span class="ci">❤️</span>FULL HP</button>
+        <button class="cbtn-sm cbtn-mp"   onclick="cheatFullMp()"><span class="ci">🔷</span>FULL MP</button>
+        <button class="cbtn-sm cbtn-xp"   onclick="cheatLevelUp()"><span class="ci">⬆️</span>LEVEL UP</button>
+        <button class="cbtn-sm cbtn-kill" onclick="cheatKillEnemy()"><span class="ci">💀</span>KILL FOE</button>
+        <button class="cbtn-sm cbtn-god"  onclick="cheatToggleGod()"><span class="ci">🛡️</span>GOD MODE</button>
+        <button class="cbtn-sm cbtn-nuke" onclick="cheatNukeWave()"><span class="ci">💥</span>NUKE ALL</button>
+      </div>
+    </div>
+    <div class="cheat-div"></div>
+    <div class="god-badge" id="god-badge">★ GOD MODE ACTIVE ★</div>
+    <div class="cheat-status" id="cheat-status"></div>
+  </div>
+</div>
+<div class="keybind-hint">[ ` ] CHEAT MENU</div>
+
+<!-- OVERLAY (wave clear / game over) -->
+<div class="overlay" id="overlay" style="display:none">
+  <div class="result-icon" id="overlay-icon">💀</div>
+  <h2 id="overlay-title">GAME OVER</h2>
+  <p class="wave-badge" id="overlay-sub"></p>
+  <p class="overlay-gold" id="overlay-gold"></p>
+  <button class="big-btn" id="overlay-btn">PLAY AGAIN</button>
+</div>
+
+<script>
+// ============================================================
+// TUTORIAL DATA
+// ============================================================
+const TUTORIAL_PAGES = [
+  {
+    icon:'⚔️', title:'WELCOME TO REALM OF RUIN', sub:'A turn-based RPG adventure',
+    content:`<div class="tut-row"><div class="tut-row-icon">🎯</div><div>Your hero faces waves of increasingly dangerous enemies. <b>Defeat every foe</b> to survive through all 20 waves and claim victory.</div></div>
+    <div class="tut-row"><div class="tut-row-icon">🌊</div><div>Each wave brings new enemies. Harder waves have <b>multiple foes</b> — defeat them all to proceed. Every 3 waves, a <b>Mysterious Trader</b> appears!</div></div>
+    <div class="tut-row"><div class="tut-row-icon">💀</div><div>Boss enemies appear on waves 5, 10, 15, and 20. They hit hard — come prepared with good gear and a full health bar!</div></div>`
+  },
+  {
+    icon:'🗡️', title:'COMBAT BASICS', sub:'How to fight',
+    content:`<div class="tut-row"><div class="tut-row-icon">⚔️</div><div><b>ATTACK</b> — Basic attack. Free to use every turn. Deals physical damage based on your ATK vs enemy DEF. Has a chance to CRIT for 1.8× damage.</div></div>
+    <div class="tut-row"><div class="tut-row-icon">✨</div><div><b>SKILLS (cost MP)</b> — Powerful abilities unique to your class. Use them wisely! MP regenerates a little each turn.</div></div>
+    <div class="tut-row"><div class="tut-row-icon">💊</div><div><b>HEAL SKILL</b> — Each class has a recovery skill. Use it before your HP gets too low — you can't heal if you're dead!</div></div>
+    <div class="tut-row"><div class="tut-row-icon">⚡</div><div>Status effects like <b>Freeze ❄️, Stun ⚡, Poison ☠️, Bleed 🩸</b> are powerful. Use skills that apply them on tough enemies!</div></div>`
+  },
+  {
+    icon:'🎒', title:'GEAR & EQUIPMENT', sub:'Loot, equip, and sell',
+    content:`<div class="tut-row"><div class="tut-row-icon">🏆</div><div>Enemies sometimes drop <b>gear</b> when defeated. Rarity tiers: <span style="color:#a0a0b0">Common</span> → <span style="color:#40c060">Uncommon</span> → <span style="color:#4090ff">Rare</span> → <span style="color:#b060ff">Epic</span> → <span style="color:#ff9020">Legendary</span></div></div>
+    <div class="tut-row"><div class="tut-row-icon">🖱️</div><div><b>Drag gear</b> from your inventory to an equipment slot to equip it. <b>Double-click</b> to auto-equip to the right slot. Your equipped gear boosts your hero stats!</div></div>
+    <div class="tut-row"><div class="tut-row-icon">💰</div><div>Click <b>SELL MODE</b> then click any item to sell it for gold. Use <b>SELL JUNK</b> to instantly sell all Common items. Use that gold at the shop!</div></div>`
+  },
+  {
+    icon:'🏪', title:'SHOPS & TRADING', sub:'Spend your gold wisely',
+    content:`<div class="tut-row"><div class="tut-row-icon">🏪</div><div>The <b>Upgrade Shop</b> at the bottom sells permanent stat upgrades and consumable potions. Opens any time — use it between waves to spend gold!</div></div>
+    <div class="tut-row"><div class="tut-row-icon">🧝</div><div>Every <b>3 waves</b>, a <b>Mysterious Trader</b> appears with special gear for sale. Trader items are always Uncommon or better — great way to get legendary gear!</div></div>
+    <div class="tut-row"><div class="tut-row-icon">💎</div><div>Trader prices scale with wave number. Save up gold for rare waves — a legendary item can completely change your power level!</div></div>`
+  },
+  {
+    icon:'🌟', title:'CLASS PASSIVES', sub:'Each class has a special passive ability',
+    content:`<div class="tut-row"><div class="tut-row-icon">⚔️</div><div><b>WARRIOR — RAGE:</b> When your HP drops below 30%, your ATK automatically increases by 40%. Turn near-death into a power spike!</div></div>
+    <div class="tut-row"><div class="tut-row-icon">🧙</div><div><b>MAGE — SPELLCRAFT:</b> All spells cost 15% less MP from the start. This means you can cast more skills per battle than other classes.</div></div>
+    <div class="tut-row"><div class="tut-row-icon">🗡️</div><div><b>ROGUE — COMBO:</b> Consecutive basic attacks stack up to +18% bonus damage. Breaking the combo (using skills) resets it — plan your turns!</div></div>`
+  }
+];
+let tutorialStep = 0;
+
+function showTutorial() {
+  document.getElementById('tutorial-overlay').style.display='flex';
+  tutorialStep = 0;
+  renderTutorialPage();
+}
+function renderTutorialPage() {
+  const p = TUTORIAL_PAGES[tutorialStep];
+  document.getElementById('tut-icon').textContent = p.icon;
+  document.getElementById('tut-title').textContent = p.title;
+  document.getElementById('tut-sub').textContent = p.sub;
+  document.getElementById('tut-content').innerHTML = p.content;
+  document.getElementById('tut-step').textContent = `${tutorialStep+1} / ${TUTORIAL_PAGES.length}`;
+  const isLast = tutorialStep >= TUTORIAL_PAGES.length - 1;
+  document.getElementById('tut-next-btn').textContent = isLast ? '▶ START GAME' : 'NEXT ▶';
+  const dots = document.getElementById('tut-dots');
+  dots.innerHTML = TUTORIAL_PAGES.map((_,i)=>`<div class="tut-dot${i===tutorialStep?' active':''}" onclick="goTutPage(${i})"></div>`).join('');
+}
+function tutorialNext() {
+  if (tutorialStep >= TUTORIAL_PAGES.length-1) { closeTutorial(); return; }
+  tutorialStep++;
+  renderTutorialPage();
+}
+function goTutPage(i) { tutorialStep=i; renderTutorialPage(); }
+function closeTutorial() {
+  document.getElementById('tutorial-overlay').style.display='none';
+  const e = state.currentEnemy;
+  setMessage(`⚔️ <b style="color:#ff9020">REALM OF RUIN</b> — Wave 1 begins! Face the <b style="color:#e06060">${e.name}</b>!`);
+}
+
+// ============================================================
+// DATA — CLASSES
+// ============================================================
+const CLASSES = {
+  warrior: {
+    id:'warrior', name:'WARRIOR', sprite:'⚔️', maxHp:180, maxMp:55, atk:24, def:16, critBase:0.10,
+    mpDiscount:1.0,
+    skills: {
+      skill1: { name:'SHIELD BASH', icon:'🛡️', cost:18, fn: skillShieldBash },
+      skill2: { name:'WHIRLWIND',   icon:'🌀', cost:28, fn: skillWhirlwind },
+      heal:   { name:'FORTIFY',     icon:'🏰', cost:22, fn: skillFortify },
+    }
+  },
+  mage: {
+    id:'mage', name:'MAGE', sprite:'🧙', maxHp:95, maxMp:100, atk:32, def:5, critBase:0.12,
+    mpDiscount:0.85,
+    skills: {
+      skill1: { name:'FIREBALL', icon:'🔥', cost:15, fn: skillFireball },
+      skill2: { name:'BLIZZARD', icon:'❄️', cost:30, fn: skillBlizzard },
+      heal:   { name:'MEND',     icon:'💊', cost:20, fn: skillMend },
+    }
+  },
+  rogue: {
+    id:'rogue', name:'ROGUE', sprite:'🗡️', maxHp:115, maxMp:65, atk:26, def:8, critBase:0.28,
+    mpDiscount:1.0,
+    skills: {
+      skill1: { name:'BACKSTAB',   icon:'🗡️', cost:18, fn: skillBackstab },
+      skill2: { name:'BLEED',      icon:'🩸', cost:20, fn: skillBleed },
+      heal:   { name:'SMOKE BOMB', icon:'💨', cost:22, fn: skillSmokeBomb },
+    }
+  }
+};
+
+// ============================================================
+// ENEMY POOL — 17 enemy types
+// ============================================================
+const ENEMY_POOL = [
+  // 0-9 original
+  { name:'GOBLIN',     sprite:'👺', hp:55,  atk:10, def:3,  xp:20,  gold:12, special:null,          isBoss:false },
+  { name:'SKELETON',   sprite:'💀', hp:65,  atk:14, def:5,  xp:30,  gold:16, special:'boneThrow',   isBoss:false },
+  { name:'OGREKING',   sprite:'👹', hp:95,  atk:20, def:8,  xp:50,  gold:26, special:'slam',        isBoss:false },
+  { name:'WITCH',      sprite:'🧙‍♀️',hp:72,  atk:22, def:4,  xp:45,  gold:23, special:'curse',       isBoss:false },
+  { name:'DRAGON',     sprite:'🐉', hp:140, atk:30, def:12, xp:80,  gold:42, special:'fireBreath',  isBoss:true  },
+  { name:'VAMPIRE',    sprite:'🧛', hp:88,  atk:25, def:6,  xp:60,  gold:32, special:'drain',       isBoss:false },
+  { name:'ZOMBIE',     sprite:'🧟', hp:105, atk:18, def:10, xp:55,  gold:29, special:null,          isBoss:false },
+  { name:'DEMON',      sprite:'😈', hp:155, atk:35, def:15, xp:100, gold:52, special:'hellfire',    isBoss:true  },
+  { name:'ALIEN',      sprite:'👽', hp:82,  atk:28, def:8,  xp:65,  gold:36, special:'laserBeam',   isBoss:false },
+  { name:'ROBOT',      sprite:'🤖', hp:115, atk:26, def:14, xp:70,  gold:40, special:'overload',    isBoss:false },
+  // 10-16 new enemies
+  { name:'SPIDER',     sprite:'🕷️', hp:48,  atk:16, def:3,  xp:28,  gold:14, special:'webshot',     isBoss:false },
+  { name:'WEREWOLF',   sprite:'🐺', hp:110, atk:28, def:7,  xp:65,  gold:35, special:'frenzy',      isBoss:false },
+  { name:'LICH',       sprite:'🦴', hp:130, atk:32, def:10, xp:90,  gold:48, special:'cursedBolt',  isBoss:true  },
+  { name:'SHADOW',     sprite:'👤', hp:90,  atk:30, def:6,  xp:75,  gold:42, special:'shadowStrike',isBoss:false },
+  { name:'PHOENIX',    sprite:'🦅', hp:160, atk:33, def:11, xp:110, gold:58, special:'rebirth',     isBoss:true  },
+  { name:'TITAN',      sprite:'🗿', hp:220, atk:40, def:20, xp:140, gold:70, special:'earthquake',  isBoss:true  },
+  { name:'VOID LORD',  sprite:'🌑', hp:300, atk:50, def:18, xp:200, gold:100,special:'voidBlast',   isBoss:true  },
+];
+
+// 20 waves
+const WAVE_CONFIGS = [
+  [0],            // Wave 1 — Goblin
+  [1, 0],         // Wave 2 — Skeleton, Goblin
+  [10, 1],        // Wave 3 — Spider, Skeleton
+  [2, 10],        // Wave 4 — OgreKing, Spider
+  [4],            // Wave 5 — Dragon (BOSS)
+  [5, 3, 0],      // Wave 6 — Vampire, Witch, Goblin
+  [11, 1, 0],     // Wave 7 — Werewolf, Skeleton, Goblin
+  [6, 3, 8],      // Wave 8 — Zombie, Witch, Alien
+  [12, 5],        // Wave 9 — Lich, Vampire
+  [7, 4],         // Wave 10 — Demon, Dragon (BOSS WAVE)
+  [9, 8, 5],      // Wave 11 — Robot, Alien, Vampire
+  [13, 6, 11],    // Wave 12 — Shadow, Zombie, Werewolf
+  [12, 3, 9, 1],  // Wave 13 — Lich, Witch, Robot, Skeleton
+  [7, 13, 5],     // Wave 14 — Demon, Shadow, Vampire
+  [14, 9, 8],     // Wave 15 — Phoenix, Robot, Alien (BOSS)
+  [15, 7, 3],     // Wave 16 — Titan, Demon, Witch
+  [13, 12, 11, 8],// Wave 17 — Shadow, Lich, Werewolf, Alien
+  [14, 7, 15],    // Wave 18 — Phoenix, Demon, Titan
+  [15, 14, 12, 5],// Wave 19 — Titan, Phoenix, Lich, Vampire
+  [16, 15, 7],    // Wave 20 — VOID LORD + Titan + Demon (FINAL BOSS)
+];
+
+const ARENA_THEMES = ['🏔️','⛰️','🌲','🏰','🌋','🌑','🌌','💀','🔥','🌑'];
+
+// ===== GEAR SYSTEM =====
+const RARITIES = ['common','uncommon','rare','epic','legendary'];
+const RARITY_WEIGHTS = [50, 30, 15, 4, 1];
+const RARITY_COLORS  = { common:'#a0a0b0', uncommon:'#40c060', rare:'#4090ff', epic:'#b060ff', legendary:'#ff9020' };
+const GEAR_SLOT_TYPES = ['weapon','head','chest','hands','legs','boots','ring'];
+const SELL_VALUES = { common:8, uncommon:25, rare:60, epic:120, legendary:250 };
+const TRADER_BASE_PRICES = { uncommon:45, rare:95, epic:185, legendary:360 };
+
+const GEAR_TEMPLATES = [
+  // WEAPONS
+  { slot:'weapon', icon:'⚔️',  name:'Iron Sword',        stats:{ atk:4 } },
+  { slot:'weapon', icon:'🪓',  name:'Battle Axe',         stats:{ atk:7, def:-1 } },
+  { slot:'weapon', icon:'🗡️',  name:'Shadow Dagger',      stats:{ atk:5, critBonus:0.05 } },
+  { slot:'weapon', icon:'🔱',  name:'Trident',             stats:{ atk:6, mpRegen:2 } },
+  { slot:'weapon', icon:'⚡',  name:'Thunder Staff',       stats:{ atk:9, maxMp:10 } },
+  { slot:'weapon', icon:'🌙',  name:'Moon Blade',          stats:{ atk:8, critBonus:0.08 } },
+  { slot:'weapon', icon:'🔥',  name:'Flame Sword',         stats:{ atk:10, lifeSteal:0.08 } },
+  { slot:'weapon', icon:'🪄',  name:'Arcane Wand',         stats:{ atk:7, maxMp:12, mpRegen:3 } },
+  { slot:'weapon', icon:'🏹',  name:'Elven Bow',           stats:{ atk:8, critBonus:0.10 } },
+  // HEAD
+  { slot:'head',   icon:'🪖',  name:'Iron Helmet',         stats:{ def:3 } },
+  { slot:'head',   icon:'👑',  name:'Crown of Vitality',   stats:{ maxHp:20, def:2 } },
+  { slot:'head',   icon:'🎩',  name:'Wizard Hat',          stats:{ maxMp:15, atk:2 } },
+  { slot:'head',   icon:'⛑️',  name:'War Helm',            stats:{ def:5, maxHp:10 } },
+  { slot:'head',   icon:'🌟',  name:'Starforged Crown',    stats:{ def:4, maxMp:10, critBonus:0.05 } },
+  // CHEST
+  { slot:'chest',  icon:'🥻',  name:'Leather Armor',       stats:{ def:4 } },
+  { slot:'chest',  icon:'🛡️',  name:'Plate Mail',          stats:{ def:8, atk:-2 } },
+  { slot:'chest',  icon:'🧥',  name:'Shadow Cloak',        stats:{ def:3, critBonus:0.06 } },
+  { slot:'chest',  icon:'🌟',  name:'Arcane Robe',         stats:{ def:2, maxMp:20, atk:3 } },
+  { slot:'chest',  icon:'🔥',  name:'Infernal Cuirass',    stats:{ def:6, lifeSteal:0.06 } },
+  // HANDS
+  { slot:'hands',  icon:'🧤',  name:'Chain Gloves',        stats:{ def:2 } },
+  { slot:'hands',  icon:'💪',  name:'Power Gauntlets',     stats:{ atk:3, def:2 } },
+  { slot:'hands',  icon:'✨',  name:'Mage Bands',          stats:{ maxMp:10, atk:2 } },
+  { slot:'hands',  icon:'🌑',  name:'Void Grips',          stats:{ atk:4, critBonus:0.06 } },
+  // LEGS
+  { slot:'legs',   icon:'👖',  name:'Chain Leggings',      stats:{ def:3 } },
+  { slot:'legs',   icon:'🦵',  name:'Greaves of Haste',    stats:{ def:2, mpRegen:2 } },
+  { slot:'legs',   icon:'🌀',  name:'Warlock Pants',       stats:{ def:1, maxMp:12, atk:1 } },
+  { slot:'legs',   icon:'⚡',  name:'Stormleg Greaves',    stats:{ def:3, critBonus:0.04, mpRegen:1 } },
+  // BOOTS
+  { slot:'boots',  icon:'👢',  name:'Leather Boots',       stats:{ def:2 } },
+  { slot:'boots',  icon:'⚡',  name:'Swiftboots',          stats:{ def:1, critBonus:0.04 } },
+  { slot:'boots',  icon:'🔮',  name:'Arcane Treads',       stats:{ maxMp:8, def:2 } },
+  { slot:'boots',  icon:'🌑',  name:'Shadowstep Boots',    stats:{ def:2, critBonus:0.05, atk:1 } },
+  // RINGS
+  { slot:'ring',   icon:'💍',  name:'Ring of Strength',    stats:{ atk:3 } },
+  { slot:'ring',   icon:'🔵',  name:'Sapphire Ring',       stats:{ maxMp:15 } },
+  { slot:'ring',   icon:'❤️',  name:'Ruby Ring',           stats:{ maxHp:20 } },
+  { slot:'ring',   icon:'🌿',  name:'Ring of Thorns',      stats:{ thorns:0.12 } },
+  { slot:'ring',   icon:'🩸',  name:'Vampire Ring',        stats:{ lifeSteal:0.10 } },
+  { slot:'ring',   icon:'🌟',  name:'Ring of Fortune',     stats:{ goldBonus:0.25 } },
+  { slot:'ring',   icon:'💀',  name:'Death Ring',          stats:{ atk:5, critBonus:0.06, def:-1 } },
+];
+
+function rollRarity(waveBonus=0, minRarity='common') {
+  const minIdx = RARITIES.indexOf(minRarity);
+  const weights = [...RARITY_WEIGHTS];
+  weights[1] += waveBonus * 2; weights[2] += waveBonus; weights[3] += Math.floor(waveBonus/2);
+  for (let i=0; i<minIdx; i++) weights[i] = 0;
+  const total = weights.reduce((a,b)=>a+b,0);
+  let r = Math.random() * total;
+  for (let i=0; i<RARITIES.length; i++) { r -= weights[i]; if (r<=0) return RARITIES[i]; }
+  return RARITIES[minIdx];
+}
+
+function rarityMultiplier(rarity) {
+  return {common:1, uncommon:1.4, rare:1.9, epic:2.7, legendary:4.0}[rarity];
+}
+
+function generateGear(waveNum=1, minRarity='common') {
+  const tpl = GEAR_TEMPLATES[Math.floor(Math.random()*GEAR_TEMPLATES.length)];
+  const rarity = rollRarity(Math.floor(waveNum/2), minRarity);
+  const mult = rarityMultiplier(rarity);
+  const stats = {};
+  for (const [k,v] of Object.entries(tpl.stats)) {
+    if (typeof v === 'number' && Math.abs(v) > 0.5) stats[k] = Math.round(v * mult * (0.85 + Math.random()*0.3));
+    else stats[k] = +(v * mult * (0.85+Math.random()*0.3)).toFixed(2);
+  }
+  return { id: Date.now()+Math.random(), slot:tpl.slot, icon:tpl.icon, name:tpl.name, rarity, stats };
+}
+
+function statLabel(key) {
+  return {atk:'ATK',def:'DEF',maxHp:'Max HP',maxMp:'Max MP',critBonus:'Crit%',lifeSteal:'Lifesteal',thorns:'Thorns',goldBonus:'Gold+',mpRegen:'MP Regen'}[key] || key;
+}
+function statFormat(key, val) {
+  if (key==='critBonus'||key==='lifeSteal'||key==='thorns'||key==='goldBonus') return `+${Math.round(val*100)}%`;
+  return (val>0?'+':'')+val;
+}
+function gearStatsText(gear) {
+  return Object.entries(gear.stats).map(([k,v])=>`${statLabel(k)}: ${statFormat(k,v)}`).join(' • ');
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let state;
+
+function initState(classId) {
+  const cls = CLASSES[classId];
+  state = {
+    classId,
+    hero: {
+      ...cls, hp:cls.maxHp, mp:cls.maxMp, xp:0, level:1,
+      atk:cls.atk, def:cls.def,
+      critBonus:cls.critBase, lifeSteal:0, thorns:0,
+      goldBonus:1, mpRegen:5, mpDiscount:cls.mpDiscount,
+      poison:false, bleed:0, bleedTurns:0, shielded:0, evading:false,
+      burning:0, burnDmg:0, comboStack:0,
+    },
+    gold:0, upgradeLevels:{},
+    wave:1, score:0, kills:0,
+    enemyQueue:[], currentEnemy:null, busy:false, gameOver:false, shopOpen:false,
+    inventory: Array(16).fill(null),
+    equipped: { weapon:null, head:null, chest:null, hands:null, legs:null, boots:null, ring:null },
+    dragSource: null,
+    traderItems: [],
+    sellMode: false,
+  };
+  buildWave(1);
+}
+
+function buildWave(waveNum) {
+  const cfg = WAVE_CONFIGS[Math.min(waveNum-1, WAVE_CONFIGS.length-1)];
+  state.enemyQueue = cfg.map(i => {
+    const base = ENEMY_POOL[i], scale = 1+(waveNum-1)*0.12;
+    return { ...base, maxHp:Math.round(base.hp*scale), hp:Math.round(base.hp*scale),
+      atk:Math.round(base.atk*scale), def:Math.round(base.def*scale),
+      gold:Math.round(base.gold*scale), poisoned:false, reborn:false };
+  });
+  // update arena bg
+  const bgIdx = Math.min(Math.floor((waveNum-1)/2), ARENA_THEMES.length-1);
+  const bgEl = document.getElementById('arena-bg');
+  if (bgEl) bgEl.textContent = ARENA_THEMES[bgIdx];
+  nextEnemy();
+}
+
+function nextEnemy() {
+  if (!state.enemyQueue.length) { waveComplete(); return; }
+  state.currentEnemy = state.enemyQueue.shift();
+  if (state.currentEnemy.isBoss) {
+    setTimeout(()=>{ animSprite('enemy-sprite','bossEntry'); }, 50);
+  }
+  renderEnemy(); renderEnemyQueue();
+}
+
+// ============================================================
+// GEAR STATS
+// ============================================================
+function getHeroStats() {
+  const h = state.hero;
+  let s = {
+    atk:h.atk, def:h.def, maxHp:h.maxHp, maxMp:h.maxMp,
+    critBonus:h.critBonus, lifeSteal:h.lifeSteal, thorns:h.thorns,
+    goldBonus:h.goldBonus, mpRegen:h.mpRegen, mpDiscount:h.mpDiscount,
+  };
+  for (const gear of Object.values(state.equipped)) {
+    if (!gear) continue;
+    for (const [k,v] of Object.entries(gear.stats)) {
+      if (s[k]!==undefined) s[k] += v;
+      else s[k] = v;
+    }
+  }
+  // Warrior RAGE passive
+  if (state.classId==='warrior' && h.hp < s.maxHp * 0.30) {
+    s.atk = Math.round(s.atk * 1.40);
+    s._raging = true;
+  }
+  return s;
+}
+
+// ============================================================
+// CLASS SKILLS
+// ============================================================
+function skillShieldBash(h, e, stats) {
+  const cost = Math.round(18*stats.mpDiscount); h.mp -= cost;
+  const dmg = calcDamage(stats.atk*1.1, e.def);
+  e.hp -= dmg; e.stunned = true;
+  floatNumber(`🛡️${dmg}`, '#e0c040', 'enemy-sprite');
+  animSprite('enemy-sprite', 'hurt-anim');
+  h.comboStack = 0;
+  return `🛡️ Shield Bash! <b style="color:#e0c040">${dmg}</b> dmg + enemy STUNNED!`;
+}
+function skillWhirlwind(h, e, stats) {
+  const cost = Math.round(28*stats.mpDiscount); h.mp -= cost;
+  let total=0;
+  for(let i=0;i<3;i++){ const d=calcDamage(stats.atk*0.75,e.def); total+=d; e.hp-=d; }
+  floatNumber(`🌀${total}`, '#ff8040', 'enemy-sprite');
+  animSprite('enemy-sprite', 'hurt-anim');
+  // Also hit next queued enemy for 50%
+  if (state.enemyQueue.length>0) {
+    const splashDmg = calcDamage(stats.atk*0.4, state.enemyQueue[0].def);
+    state.enemyQueue[0].hp -= splashDmg;
+  }
+  h.comboStack = 0;
+  return `🌀 WHIRLWIND! 3 hits for <b style="color:#ff8040">${total}</b>! Splash hit next foe!`;
+}
+function skillFortify(h, e, stats) {
+  const cost = Math.round(22*stats.mpDiscount); h.mp -= cost;
+  const heal = Math.round(30+Math.random()*20);
+  h.hp = Math.min(stats.maxHp, h.hp+heal);
+  h.shielded = 2;
+  floatNumber(`+${heal}`, '#40c060', 'hero-sprite');
+  h.comboStack = 0;
+  return `🏰 FORTIFY! Healed <b style="color:#40c060">${heal}</b> HP + SHIELDED next 2 hits!`;
+}
+function skillFireball(h, e, stats) {
+  const cost = Math.round(15*stats.mpDiscount); h.mp -= cost;
+  const dmg = calcDamage(stats.atk*1.6, e.def*0.4);
+  e.hp -= dmg;
+  // Applies burn
+  e.burning = 3; e.burnDmg = Math.max(1, Math.round(stats.atk*0.25));
+  floatNumber(`🔥${dmg}`, '#ff6020', 'enemy-sprite');
+  animSprite('enemy-sprite', 'hurt-anim');
+  h.comboStack = 0;
+  return `🔥 FIREBALL! <b style="color:#ff6020">${dmg}</b> magic damage + BURNING 3 turns!`;
+}
+function skillBlizzard(h, e, stats) {
+  const cost = Math.round(30*stats.mpDiscount); h.mp -= cost;
+  let total=0;
+  for(let i=0;i<3;i++){ const d=calcDamage(stats.atk*0.9,e.def*0.3); total+=d; e.hp-=d; }
+  e.frozen = 2;
+  e.atk = Math.round(e.atk * 0.75);
+  floatNumber(`❄️${total}`, '#80c0ff', 'enemy-sprite');
+  animSprite('enemy-sprite', 'hurt-anim');
+  h.comboStack = 0;
+  return `❄️ BLIZZARD! <b style="color:#80c0ff">${total}</b> ice dmg + FROZEN 2 turns + -25% ATK!`;
+}
+function skillMend(h, e, stats) {
+  const cost = Math.round(20*stats.mpDiscount); h.mp -= cost;
+  const heal = Math.round(30+Math.random()*25);
+  h.hp = Math.min(stats.maxHp, h.hp+heal);
+  h.poison = false; h.burning = 0; h.bleedTurns = 0;
+  floatNumber(`+${heal}`, '#40c060', 'hero-sprite');
+  h.comboStack = 0;
+  return `💊 ARCANE MEND! +<b style="color:#40c060">${heal}</b> HP, all ailments cured!`;
+}
+function skillBackstab(h, e, stats) {
+  const cost = Math.round(18*stats.mpDiscount); h.mp -= cost;
+  const dmg = calcDamage(stats.atk*2.4, e.def*0.4);
+  e.hp -= dmg;
+  h.evading = true; // Smoke during backstab — dodge next hit
+  floatNumber(`🗡️${dmg}!`, '#ff4080', 'enemy-sprite');
+  animSprite('enemy-sprite', 'hurt-anim');
+  h.comboStack = 0;
+  return `🗡️ BACKSTAB! Critical <b style="color:#ff4080">${dmg}</b> + evade next hit!`;
+}
+function skillBleed(h, e, stats) {
+  const cost = Math.round(20*stats.mpDiscount); h.mp -= cost;
+  const dmg = calcDamage(stats.atk*0.8, e.def);
+  e.hp -= dmg;
+  // Bleed does % of enemy max HP per turn
+  e.bleeding = 3; e.bleedDmg = Math.max(2, Math.round(e.maxHp*0.06));
+  floatNumber(`🩸${dmg}`, '#ff2040', 'enemy-sprite');
+  animSprite('enemy-sprite', 'hurt-anim');
+  h.comboStack = 0;
+  return `🩸 BLEED! <b style="color:#ff2040">${dmg}</b> dmg + bleed ${e.bleedDmg}/turn for 3 turns!`;
+}
+function skillSmokeBomb(h, e, stats) {
+  const cost = Math.round(22*stats.mpDiscount); h.mp -= cost;
+  h.evading = true;
+  const heal = Math.round(15+Math.random()*20);
+  h.hp = Math.min(stats.maxHp, h.hp+heal);
+  floatNumber(`+${heal}`, '#40c060', 'hero-sprite');
+  h.comboStack = 0; // reset and give bonus to next attack
+  return `💨 SMOKE BOMB! Evade next attack + <b style="color:#40c060">+${heal}</b> HP! Combo reset.`;
+}
+
+function totalGearStat(key) {
+  let total=0;
+  for (const g of Object.values(state.equipped)) { if(g&&g.stats[key]) total+=g.stats[key]; }
+  return total;
+}
+
+// ============================================================
+// INVENTORY / GEAR MANAGEMENT
+// ============================================================
+function addToInventory(gear) {
+  const idx = state.inventory.indexOf(null);
+  if (idx === -1) return false;
+  state.inventory[idx] = gear;
+  return true;
+}
+
+function equipGear(gear, fromInvIdx) {
+  const slot = gear.slot;
+  const old = state.equipped[slot];
+  state.equipped[slot] = gear;
+  if (fromInvIdx !== undefined) state.inventory[fromInvIdx] = null;
+  if (old) {
+    const freeIdx = state.inventory.indexOf(null);
+    if (freeIdx !== -1) state.inventory[freeIdx] = old;
+  }
+  renderEquipment(); renderInventory(); renderHeroFullStats();
+}
+
+function unequipGear(slot) {
+  const gear = state.equipped[slot];
+  if (!gear) return;
+  const freeIdx = state.inventory.indexOf(null);
+  if (freeIdx === -1) { setMessage('⚠️ Inventory full! Clear space first.'); return; }
+  state.inventory[freeIdx] = gear;
+  state.equipped[slot] = null;
+  renderEquipment(); renderInventory(); renderHeroFullStats();
+}
+
+// ============================================================
+// SELL SYSTEM
+// ============================================================
+function toggleSellMode() {
+  state.sellMode = !state.sellMode;
+  const btn = document.getElementById('sell-mode-btn');
+  btn.classList.toggle('active', state.sellMode);
+  const invGrid = document.getElementById('inv-grid');
+  invGrid.classList.toggle('sell-mode', state.sellMode);
+  const hint = document.getElementById('inv-hint');
+  if (state.sellMode) hint.textContent = '💰 Click an item to sell it for gold';
+  else hint.textContent = 'Drag to equip slot • Dbl-click to auto-equip';
+  renderInventory();
+}
+
+function sellItem(index) {
+  const gear = state.inventory[index];
+  if (!gear) return;
+  const price = SELL_VALUES[gear.rarity] || 8;
+  state.inventory[index] = null;
+  state.gold += price;
+  renderStats();
+  renderInventory();
+  showSellNotif(`Sold ${gear.name} for ${price}💰`);
+  setMessage(`💰 Sold <b style="color:${RARITY_COLORS[gear.rarity]}">${gear.name}</b> for <b style="color:#ffd700">${price}g</b>!`);
+}
+
+function sellAllCommon() {
+  let sold = 0, total = 0;
+  for (let i=0; i<state.inventory.length; i++) {
+    const g = state.inventory[i];
+    if (g && g.rarity === 'common') {
+      total += SELL_VALUES.common;
+      state.inventory[i] = null;
+      sold++;
+    }
+  }
+  if (sold === 0) { setMessage('🗑 No common items to sell!'); return; }
+  state.gold += total;
+  renderStats(); renderInventory();
+  showSellNotif(`Sold ${sold} common items for ${total}💰`);
+  setMessage(`🗑 Sold <b>${sold}</b> common items for <b style="color:#ffd700">${total}g</b>!`);
+}
+
+let sellNotifTimer = null;
+function showSellNotif(msg) {
+  document.querySelectorAll('.sell-notif').forEach(e=>e.remove());
+  clearTimeout(sellNotifTimer);
+  const el = document.createElement('div');
+  el.className = 'sell-notif'; el.textContent = msg;
+  document.body.appendChild(el);
+  sellNotifTimer = setTimeout(()=>el.remove(), 2200);
+}
+
+// ============================================================
+// TRADER SYSTEM
+// ============================================================
+const TRADER_WAVES = [3, 6, 9, 12, 15, 18]; // trader appears after these waves
+
+function isTraderWave(wave) {
+  return TRADER_WAVES.includes(wave);
+}
+
+function openTrader(wave) {
+  // Generate 5 items (guaranteed uncommon+)
+  state.traderItems = [];
+  const rarityPool = ['uncommon','uncommon','rare','rare','epic'];
+  if (wave >= 9) rarityPool[2] = 'rare'; rarityPool[4] = 'epic';
+  if (wave >= 15) { rarityPool[3] = 'epic'; rarityPool.push('legendary'); }
+  if (wave >= 18) { rarityPool[4] = 'legendary'; rarityPool.push('legendary'); }
+
+  const numItems = wave >= 12 ? 6 : 5;
+  for (let i=0; i<numItems; i++) {
+    const minR = rarityPool[Math.min(i, rarityPool.length-1)];
+    const gear = generateGear(wave, minR);
+    const price = Math.round(TRADER_BASE_PRICES[gear.rarity] * (1 + (wave-3)*0.05));
+    state.traderItems.push({ gear, price, sold:false });
+  }
+
+  document.getElementById('trader-wave-badge').textContent = `TRADER VISIT — AFTER WAVE ${wave}`;
+  document.getElementById('trader-gold').textContent = `💰 Your Gold: ${state.gold}`;
+  renderTrader();
+  document.getElementById('trader-overlay').style.display = 'flex';
+}
+
+function renderTrader() {
+  const grid = document.getElementById('trader-grid');
+  grid.innerHTML = '';
+  state.traderItems.forEach((item, idx) => {
+    const { gear, price, sold } = item;
+    const cantAfford = state.gold < price && !sold;
+    const el = document.createElement('div');
+    el.className = `trader-item ${gear.rarity}-t${sold?' sold':''}${cantAfford&&!sold?' cant-afford-t':''}`;
+    el.innerHTML = `
+      <div class="trader-item-icon">${gear.icon}</div>
+      <div class="trader-item-name ${gear.rarity}">${gear.name}</div>
+      <div class="trader-item-rarity">${gear.rarity.toUpperCase()} ${gear.slot.toUpperCase()}</div>
+      <div class="trader-item-stats">${gearStatsText(gear)}</div>
+      <div class="trader-item-price"><span>💰 ${price}g</span></div>
+    `;
+    if (!sold && !cantAfford) {
+      el.onclick = () => buyTraderItem(idx);
+    } else if (!sold && cantAfford) {
+      el.title = `Need ${price - state.gold} more gold`;
+    }
+    el.onmouseenter = (ev) => showTooltip(gear, ev, sold ? 'PURCHASED' : `Buy for ${price}g`);
+    el.onmouseleave = hideTooltip;
+    grid.appendChild(el);
+  });
+}
+
+function buyTraderItem(idx) {
+  const item = state.traderItems[idx];
+  if (!item || item.sold || state.gold < item.price) return;
+  if (!addToInventory(item.gear)) {
+    setMessage('⚠️ Inventory full! Sell or equip something first.');
+    return;
+  }
+  item.sold = true;
+  state.gold -= item.price;
+  renderStats();
+  renderInventory();
+  document.getElementById('trader-gold').textContent = `💰 Your Gold: ${state.gold}`;
+  renderTrader();
+  showLootPopup(item.gear);
+  const badge = document.getElementById('shop-gold-badge');
+  if (badge) badge.textContent = `💰 ${state.gold}`;
+}
+
+function closeTrader() {
+  document.getElementById('trader-overlay').style.display = 'none';
+  const e = state.currentEnemy;
+  setMessage(`⚔️ Wave ${state.wave} begins! Face the <b style="color:#e06060">${e.name}</b>!`);
+}
+
+// ============================================================
+// RENDERING
+// ============================================================
+let selectedClass = null;
+
+function selectClass(cls) {
+  selectedClass = cls;
+  document.querySelectorAll('.class-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('card-'+cls).classList.add('selected');
+  const btn = document.getElementById('start-btn');
+  btn.disabled = false;
+  btn.textContent = `▶ BEGIN AS ${cls.toUpperCase()}`;
+}
+
+function startGame() {
+  if (!selectedClass) return;
+  document.getElementById('class-select-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+  initState(selectedClass);
+  setupSkillButtons();
+  renderAll();
+  showTutorial();
+}
+
+function setupSkillButtons() {
+  const cls = CLASSES[state.classId];
+  const sk1 = cls.skills.skill1, sk2 = cls.skills.skill2, heal = cls.skills.heal;
+  document.getElementById('sk1-icon').textContent = sk1.icon;
+  document.getElementById('sk1-name').textContent = sk1.name;
+  document.getElementById('sk1-cost').textContent = Math.round(sk1.cost*cls.mpDiscount)+' MP';
+  document.getElementById('sk2-icon').textContent = sk2.icon;
+  document.getElementById('sk2-name').textContent = sk2.name;
+  document.getElementById('sk2-cost').textContent = Math.round(sk2.cost*cls.mpDiscount)+' MP';
+  document.getElementById('heal-icon').textContent = heal.icon;
+  document.getElementById('heal-name').textContent = heal.name;
+  document.getElementById('heal-cost').textContent = Math.round(heal.cost*cls.mpDiscount)+' MP';
+}
+
+function renderAll() {
+  renderHero(); renderEnemy(); renderStats(); renderEnemyQueue();
+  updateButtons(); renderEquipment(); renderInventory(); renderHeroFullStats();
+  if (state.shopOpen) renderShop();
+  const badge = document.getElementById('shop-gold-badge');
+  if (badge) badge.textContent = `💰 ${state.gold}`;
+}
+
+function renderHero() {
+  const h = state.hero;
+  const stats = getHeroStats();
+  const maxHp = stats.maxHp, maxMp = stats.maxMp;
+  document.getElementById('hero-sprite').textContent = h.sprite;
+  document.getElementById('hero-name').textContent = h.name + ' Lv'+h.level;
+  document.getElementById('hero-hp-text').textContent = `${Math.max(0,h.hp)}/${maxHp}`;
+  document.getElementById('hero-mp-text').textContent = `${h.mp}/${maxMp}`;
+  const hpPct = Math.max(0,h.hp/maxHp*100);
+  const hpBar = document.getElementById('hero-hp-bar');
+  hpBar.style.width = hpPct+'%';
+  hpBar.className = 'hp-fill '+(hpPct>60?'high':hpPct>30?'mid':'low');
+  document.getElementById('hero-mp-bar').style.width = (h.mp/maxMp*100)+'%';
+  const xpNeeded = h.level*60;
+  document.getElementById('hero-xp-bar').style.width = (h.xp/xpNeeded*100)+'%';
+  const statusEl = document.getElementById('hero-status');
+  let icons = '';
+  if (h.poison) icons += '☠️';
+  if (h.bleedTurns>0) icons += '🩸';
+  if (h.shielded>0) icons += `🛡️${h.shielded>1?h.shielded:''}`;
+  if (h.evading) icons += '💨';
+  if (h.burning>0) icons += '🔥';
+  statusEl.textContent = icons;
+  // Rage indicator for warrior
+  const rageEl = document.getElementById('rage-indicator');
+  if (state.classId==='warrior' && stats._raging) {
+    rageEl.textContent = '🔥 RAGE ACTIVE +40% ATK';
+    rageEl.classList.add('active');
+  } else if (state.classId==='warrior') {
+    rageEl.textContent = '';
+    rageEl.classList.remove('active');
+  }
+  // Rogue combo
+  if (state.classId==='rogue' && h.comboStack>0) {
+    rageEl.textContent = `⚡ COMBO x${h.comboStack} (+${h.comboStack*6}% DMG)`;
+    rageEl.classList.add('active');
+  }
+}
+
+function renderEnemy() {
+  const e = state.currentEnemy; if (!e) return;
+  document.getElementById('enemy-sprite').textContent = e.sprite;
+  const bossTag = e.isBoss ? ' 👑' : '';
+  document.getElementById('enemy-name').textContent = e.name + bossTag;
+  document.getElementById('enemy-hp-text').textContent = `${Math.max(0,e.hp)}/${e.maxHp}`;
+  const pct = Math.max(0,e.hp/e.maxHp*100);
+  const bar = document.getElementById('enemy-hp-bar');
+  bar.style.width = pct+'%';
+  bar.className = 'hp-fill '+(pct>60?'high':pct>30?'mid':'low');
+  const statusEl = document.getElementById('enemy-status');
+  let icons = '';
+  if (e.poisoned) icons+='☠️'; if (e.bleeding) icons+='🩸'; if (e.stunned) icons+='⚡';
+  if (e.frozen) icons+='❄️'; if (e.burning) icons+='🔥';
+  statusEl.textContent = icons;
+  document.getElementById('enemy-sprite').className = 'char-sprite'+(e.hp<=0?' dead':'')+(e.isBoss?' boss':'');
+}
+
+function renderStats() {
+  document.getElementById('stat-wave').textContent = `${state.wave}/20`;
+  document.getElementById('stat-score').textContent = state.score;
+  document.getElementById('stat-kills').textContent = state.kills;
+  document.getElementById('stat-level').textContent = state.hero.level;
+  document.getElementById('stat-gold').textContent = state.gold;
+  const badge = document.getElementById('shop-gold-badge');
+  if (badge) badge.textContent = `💰 ${state.gold}`;
+}
+
+function renderEnemyQueue() {
+  const el = document.getElementById('enemy-queue');
+  if (!state.enemyQueue.length) { el.innerHTML=''; return; }
+  el.innerHTML = '<div style="font-family:VT323;font-size:0.9rem;color:#404068;text-align:center;width:100%">NEXT UP:</div>' +
+    state.enemyQueue.map(e=>`<div class="enemy-preview${e.isBoss?' boss-preview':''}">${e.sprite} <span class="ep-name">${e.name}${e.isBoss?' 👑':''}</span><span style="font-size:0.6rem;color:#705030;margin-left:4px">💰${e.gold}</span></div>`).join('');
+}
+
+function renderEquipment() {
+  for (const slot of GEAR_SLOT_TYPES) {
+    const el = document.getElementById('slot-'+slot);
+    const gear = state.equipped[slot];
+    if (gear) {
+      el.className = `gear-slot has-item ${gear.rarity}`;
+      el.innerHTML = `<span class="gear-slot-icon">${gear.icon}</span><span class="gear-slot-name">${gear.name}</span><span class="gear-slot-bonus">${Object.entries(gear.stats).map(([k,v])=>statFormat(k,v)+' '+statLabel(k)).join(' ')}</span>`;
+      el.draggable = false;
+      el.ondblclick = () => unequipGear(slot);
+      el.onmouseenter = (ev) => showTooltip(gear, ev, 'Dbl-click to unequip');
+      el.onmouseleave = hideTooltip;
+    } else {
+      const defaults = {weapon:'⚔️',head:'🪖',chest:'🥻',hands:'🧤',legs:'👖',boots:'👢',ring:'💍'};
+      el.className = 'gear-slot';
+      el.innerHTML = `<span class="gear-slot-label">${slot.toUpperCase()}</span><span class="gear-slot-icon">${defaults[slot]}</span>`;
+      el.ondblclick = null; el.onmouseenter = null; el.onmouseleave = null;
+    }
+  }
+}
+
+function renderInventory() {
+  const grid = document.getElementById('inv-grid');
+  grid.className = 'inv-grid' + (state.sellMode ? ' sell-mode' : '');
+  grid.innerHTML = '';
+  for (let i=0; i<state.inventory.length; i++) {
+    const gear = state.inventory[i];
+    const cell = document.createElement('div');
+    if (gear) {
+      cell.className = `inv-cell has-item ${gear.rarity}`;
+      const sellVal = SELL_VALUES[gear.rarity] || 8;
+      cell.innerHTML = `<span class="inv-item-icon">${gear.icon}</span><span class="inv-item-name">${gear.name}</span><div class="rarity-dot rarity-${gear.rarity}"></div><div class="sell-price-tag">${sellVal}g</div>`;
+      if (state.sellMode) {
+        cell.onclick = () => sellItem(i);
+      } else {
+        cell.draggable = true;
+        cell.ondragstart = (e) => invDragStart(e, i);
+        cell.ondragend = () => { cell.classList.remove('dragging'); state.dragSource=null; };
+        cell.ondblclick = () => equipGear(gear, i);
+        cell.onmouseenter = (ev) => showTooltip(gear, ev, `Drag to equip\nDbl-click to auto-equip\nSell value: ${sellVal}g`);
+        cell.onmouseleave = hideTooltip;
+      }
+    } else {
+      cell.className = 'inv-cell';
+      if (!state.sellMode) {
+        cell.ondragover = (e) => { e.preventDefault(); cell.classList.add('drag-over'); };
+        cell.ondragleave = () => cell.classList.remove('drag-over');
+        cell.ondrop = (e) => invDropOnEmpty(e, i);
+      }
+    }
+    grid.appendChild(cell);
+  }
+}
+
+function renderHeroFullStats() {
+  const s = getHeroStats();
+  const h = state.hero;
+  document.getElementById('hero-full-stats').innerHTML =
+    `ATK: ${s.atk}${s._raging?' <b style="color:#ff4020">(RAGE!)</b>':''} | DEF: ${s.def}<br>` +
+    `HP: ${Math.max(0,h.hp)}/${s.maxHp} | MP: ${h.mp}/${s.maxMp}<br>` +
+    `CRIT: ${Math.round(s.critBonus*100)}% | REGEN: ${s.mpRegen}/turn<br>` +
+    (s.lifeSteal>0 ? `LIFESTEAL: ${Math.round(s.lifeSteal*100)}%<br>` : '') +
+    (s.thorns>0    ? `THORNS: ${Math.round(s.thorns*100)}%<br>` : '') +
+    (s.goldBonus>1 ? `GOLD BONUS: +${Math.round((s.goldBonus-1)*100)}%<br>` : '') +
+    (state.classId==='rogue'&&h.comboStack>0 ? `COMBO: x${h.comboStack} (+${h.comboStack*6}% DMG)<br>` : '');
+}
+
+function updateButtons() {
+  const mp = state.hero.mp;
+  const stats = getHeroStats();
+  const disc = stats.mpDiscount;
+  const cls = CLASSES[state.classId];
+  document.getElementById('btn-skill1').disabled = mp < Math.round(cls.skills.skill1.cost*disc) || state.busy;
+  document.getElementById('btn-skill2').disabled = mp < Math.round(cls.skills.skill2.cost*disc) || state.busy;
+  document.getElementById('btn-heal').disabled   = mp < Math.round(cls.skills.heal.cost*disc)   || state.busy;
+  document.getElementById('btn-attack').disabled = state.busy;
+}
+
+// ============================================================
+// TOOLTIP
+// ============================================================
+let tooltipHideTimer = null;
+function showTooltip(gear, ev, hint='') {
+  if (state.sellMode) return; // no tooltip in sell mode
+  clearTimeout(tooltipHideTimer);
+  const tip = document.getElementById('gear-tooltip');
+  document.getElementById('gt-name').className = `gt-name ${gear.rarity}`;
+  document.getElementById('gt-name').textContent = gear.name;
+  document.getElementById('gt-type').textContent = `${gear.rarity.toUpperCase()} ${gear.slot.toUpperCase()}`;
+  document.getElementById('gt-stats').innerHTML = Object.entries(gear.stats)
+    .map(([k,v])=>`<div class="gt-stat">${statLabel(k)}: ${statFormat(k,v)}</div>`).join('');
+  document.getElementById('gt-hint').textContent = hint;
+  tip.classList.add('visible');
+  const x = Math.min(ev.clientX+14, window.innerWidth-230);
+  const y = Math.min(ev.clientY+14, window.innerHeight-180);
+  tip.style.left = x+'px'; tip.style.top = y+'px';
+}
+function hideTooltip() {
+  tooltipHideTimer = setTimeout(()=>document.getElementById('gear-tooltip').classList.remove('visible'), 150);
+}
+
+// ============================================================
+// DRAG AND DROP
+// ============================================================
+function invDragStart(e, invIdx) {
+  state.dragSource = { type:'inv', index:invIdx };
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', invIdx);
+  setTimeout(()=>e.target.classList.add('dragging'), 0);
+}
+function slotDragOver(e) {
+  e.preventDefault(); e.dataTransfer.dropEffect='move';
+  e.currentTarget.classList.add('drag-over');
+}
+function slotDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function slotDrop(e, slot) {
+  e.preventDefault(); e.currentTarget.classList.remove('drag-over');
+  if (!state.dragSource) return;
+  const src = state.dragSource;
+  if (src.type === 'inv') {
+    const gear = state.inventory[src.index];
+    if (!gear) return;
+    if (gear.slot !== slot) { setMessage(`⚠️ This item goes in the <b>${gear.slot.toUpperCase()}</b> slot!`); return; }
+    equipGear(gear, src.index);
+    setMessage(`✅ Equipped <b style="color:${RARITY_COLORS[gear.rarity]}">${gear.name}</b>!`);
+  }
+}
+function invDropOnEmpty(e, toIdx) {
+  e.preventDefault();
+  const cell = e.currentTarget; cell.classList.remove('drag-over');
+  if (!state.dragSource) return;
+  const src = state.dragSource;
+  if (src.type === 'inv' && src.index !== toIdx) {
+    const tmp = state.inventory[toIdx];
+    state.inventory[toIdx] = state.inventory[src.index];
+    state.inventory[src.index] = tmp;
+    renderInventory();
+  }
+}
+
+// ============================================================
+// LOOT POPUP
+// ============================================================
+let lootTimer = null;
+function showLootPopup(gear) {
+  clearTimeout(lootTimer);
+  document.querySelectorAll('.loot-popup').forEach(e=>e.remove());
+  const el = document.createElement('div');
+  el.className = `loot-popup ${gear.rarity}`;
+  el.innerHTML = `<div class="loot-icon">${gear.icon}</div><div class="loot-text"><div class="loot-found">ITEM FOUND</div><div class="loot-name ${gear.rarity}">${gear.name}</div><div class="loot-stats">${gearStatsText(gear)}</div></div>`;
+  document.body.appendChild(el);
+  lootTimer = setTimeout(()=>el.remove(), 3500);
+}
+
+// ============================================================
+// MESSAGES / FLOATERS
+// ============================================================
+function setMessage(html) {
+  document.getElementById('message-box').innerHTML = `<div class="msg-line">${html}</div>`;
+}
+function floatNumber(text, color, targetId) {
+  const arena=document.getElementById('arena'), target=document.getElementById(targetId);
+  if (!arena || !target) return;
+  const rect=target.getBoundingClientRect(), ar=arena.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.className='float-damage'; el.style.color=color;
+  el.style.left=(rect.left-ar.left+rect.width/2-20)+'px';
+  el.style.top=(rect.top-ar.top-10)+'px';
+  el.textContent=text; arena.appendChild(el);
+  setTimeout(()=>el.remove(), 900);
+}
+function floatGold(amount, targetId) {
+  const arena=document.getElementById('arena'), target=document.getElementById(targetId);
+  if (!arena || !target) return;
+  const rect=target.getBoundingClientRect(), ar=arena.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.className='float-coin';
+  el.style.left=(rect.left-ar.left+rect.width/2+24)+'px';
+  el.style.top=(rect.top-ar.top+20)+'px';
+  el.textContent=`+${amount}g`; arena.appendChild(el);
+  setTimeout(()=>el.remove(), 1000);
+}
+function animSprite(id, cls) {
+  const el=document.getElementById(id); if(!el) return;
+  el.classList.remove(cls); void el.offsetWidth;
+  el.classList.add(cls); setTimeout(()=>el.classList.remove(cls),500);
+}
+function calcDamage(atk, def) {
+  const base = Math.max(1, Math.round(atk) - Math.round(def));
+  return Math.round(base + Math.floor(Math.random() * Math.ceil(base * 0.4)));
+}
+function isCrit(stats) { return Math.random()<(stats.critBonus||0.1); }
+function setBusy(v) { state.busy=v; updateButtons(); }
+async function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+// ============================================================
+// COMBAT
+// ============================================================
+async function playerAction(type) {
+  if (state.busy || state.gameOver || !state.currentEnemy) return;
+  setBusy(true);
+  const h=state.hero, e=state.currentEnemy;
+  const stats=getHeroStats();
+  let msg='';
+
+  animSprite('hero-sprite','attack-anim');
+  await sleep(280);
+
+  if (type==='attack') {
+    const crit=isCrit(stats);
+    let dmg=calcDamage(stats.atk, e.def);
+    if (crit) dmg=Math.round(dmg*1.8);
+    // Rogue combo bonus
+    if (state.classId==='rogue') {
+      const combo = Math.min(h.comboStack, 3);
+      if (combo>0) dmg = Math.round(dmg * (1 + combo*0.06));
+      h.comboStack = Math.min(h.comboStack+1, 3);
+    }
+    if (stats.lifeSteal>0) { const s=Math.round(dmg*stats.lifeSteal); h.hp=Math.min(stats.maxHp,h.hp+s); floatNumber(`+${s}`,'#ff80a0','hero-sprite'); }
+    e.hp-=dmg;
+    floatNumber(crit?`💥${dmg}!`:`-${dmg}`, crit?'#f0c040':'#ff6080','enemy-sprite');
+    animSprite('enemy-sprite','hurt-anim');
+    msg=crit?`⚡ CRITICAL HIT! <b style="color:#f0c040">${dmg}</b> damage!`:`⚔️ Attack for <b style="color:#ff6080">${dmg}</b> damage.`;
+    if (state.classId==='rogue' && h.comboStack>1) msg += ` <b style="color:#40e0a0">COMBO x${h.comboStack-1}!</b>`;
+
+  } else if (type==='skill1') {
+    msg = CLASSES[state.classId].skills.skill1.fn(h, e, stats);
+  } else if (type==='skill2') {
+    msg = CLASSES[state.classId].skills.skill2.fn(h, e, stats);
+  } else if (type==='heal') {
+    msg = CLASSES[state.classId].skills.heal.fn(h, e, stats);
+  }
+
+  renderHero(); renderEnemy(); setMessage(msg);
+  await sleep(380);
+
+  // Enemy dead?
+  if (e.hp<=0) {
+    await handleEnemyDeath(e, stats); return;
+  }
+
+  // Enemy turn
+  await sleep(380);
+  if (e.frozen>0) {
+    e.frozen--;
+    let emsg = `❄️ ${e.name} is FROZEN and cannot act!`;
+    h.mp=Math.min(stats.maxMp,h.mp+(stats.mpRegen||5));
+    applyDoTs(e, h, stats, emsg);
+    if (e.hp<=0) { renderHero(); renderEnemy(); await sleep(400); await handleEnemyDeath(e, stats); return; }
+    renderHero(); renderEnemy(); setBusy(false); return;
+  }
+  if (e.stunned) {
+    e.stunned=false;
+    setMessage(`⚡ ${e.name} is STUNNED and misses their turn!`);
+    h.mp=Math.min(stats.maxMp,h.mp+(stats.mpRegen||5));
+    renderHero(); setBusy(false); return;
+  }
+
+  animSprite('enemy-sprite','attack-anim');
+  await sleep(280);
+
+  const useSpecial=e.special&&Math.random()<0.28;
+  let enemyMsg='', enemyDmg=0;
+  if (useSpecial) {
+    const spec=e.special;
+    if (spec==='boneThrow') { enemyDmg=calcDamage(e.atk*1.2,stats.def*0.8); enemyMsg=`💀 ${e.name} hurls a bone for <b style="color:#ff6080">${enemyDmg}</b>!`; }
+    else if (spec==='slam') { enemyDmg=calcDamage(e.atk*1.5,stats.def); enemyMsg=`👊 ${e.name} SLAMS for <b style="color:#ff6080">${enemyDmg}</b>!`; }
+    else if (spec==='curse') { h.poison=true; enemyMsg=`🧙‍♀️ ${e.name} curses you! POISONED ☠️`; }
+    else if (spec==='fireBreath') { enemyDmg=calcDamage(e.atk*2,stats.def*0.5); enemyMsg=`🔥 ${e.name} breathes FIRE for <b style="color:#ff4020">${enemyDmg}</b>!`; }
+    else if (spec==='drain') { enemyDmg=calcDamage(e.atk,stats.def); e.hp=Math.min(e.maxHp,e.hp+Math.round(enemyDmg/2)); enemyMsg=`🧛 ${e.name} drains life for <b style="color:#ff2040">${enemyDmg}</b>! Healed ${Math.round(enemyDmg/2)} HP.`; }
+    else if (spec==='hellfire') { enemyDmg=calcDamage(e.atk*2.5,stats.def*0.3); enemyMsg=`😈 ${e.name} unleashes HELLFIRE for <b style="color:#ff2020">${enemyDmg}</b>!`; }
+    else if (spec==='laserBeam') { enemyDmg=calcDamage(e.atk*1.8,stats.def*0.6); enemyMsg=`👽 ${e.name} fires LASER BEAM for <b style="color:#80ffff">${enemyDmg}</b>!`; }
+    else if (spec==='overload') { enemyDmg=calcDamage(e.atk*1.4,stats.def); h.mp=Math.max(0,h.mp-15); enemyMsg=`🤖 ${e.name} OVERLOADS for ${enemyDmg} dmg! -15 MP.`; }
+    else if (spec==='webshot') { enemyDmg=calcDamage(e.atk*0.8,stats.def); h.evading=false; enemyMsg=`🕷️ ${e.name} WEBSHOTS for ${enemyDmg}! Evasion cancelled.`; }
+    else if (spec==='frenzy') { enemyDmg=calcDamage(e.atk*1.6,stats.def*0.9); enemyMsg=`🐺 ${e.name} FRENZIES for <b style="color:#ff6040">${enemyDmg}</b>!`; }
+    else if (spec==='cursedBolt') { enemyDmg=calcDamage(e.atk*1.4,stats.def*0.6); h.mp=Math.max(0,h.mp-20); enemyMsg=`🦴 ${e.name} fires CURSED BOLT for ${enemyDmg}! -20 MP.`; }
+    else if (spec==='shadowStrike') { enemyDmg=calcDamage(e.atk*2.0,stats.def*0.5); enemyMsg=`👤 ${e.name} SHADOW STRIKES for <b style="color:#8040ff">${enemyDmg}</b>!`; }
+    else if (spec==='rebirth') {
+      if (!e.reborn && e.hp < e.maxHp*0.35) {
+        e.reborn=true; const rebornHp=Math.round(e.maxHp*0.45); e.hp=rebornHp;
+        enemyMsg=`🦅 ${e.name} REBIRTHS FROM ASHES! Restored to ${rebornHp} HP!`;
+        floatNumber('REBIRTH!','#ff8020','enemy-sprite'); animSprite('enemy-sprite','attack-anim');
+      } else { enemyDmg=calcDamage(e.atk*1.5,stats.def*0.7); enemyMsg=`🦅 ${e.name} DIVES for <b style="color:#ff8020">${enemyDmg}</b>!`; }
+    }
+    else if (spec==='earthquake') { enemyDmg=calcDamage(e.atk*1.3,stats.def*1.2); h.shielded=0; enemyMsg=`🗿 ${e.name} EARTHQUAKE for <b style="color:#c08040">${enemyDmg}</b>! Shield shattered!`; }
+    else if (spec==='voidBlast') { enemyDmg=calcDamage(e.atk*3,stats.def*0.2); enemyMsg=`🌑 ${e.name} fires VOID BLAST for <b style="color:#8000ff">${enemyDmg}</b>!!`; }
+  } else {
+    enemyDmg=calcDamage(e.atk,stats.def);
+    const attacks = ['slashes','strikes','attacks','lunges','hits'];
+    const verb = attacks[Math.floor(Math.random()*attacks.length)];
+    enemyMsg=`${e.sprite} ${e.name} ${verb} for <b style="color:#ff6080">${enemyDmg}</b>.`;
+  }
+
+  if (enemyDmg>0) {
+    if (h.evading) { h.evading=false; enemyMsg+=` <b style="color:#40e0ff">💨 EVADED!</b>`; enemyDmg=0; }
+    else if (h.shielded>0) { const reduced=Math.round(enemyDmg*0.45); enemyMsg+=` 🛡️ Shield absorbs ${enemyDmg-reduced}!`; enemyDmg=reduced; h.shielded=Math.max(0,h.shielded-1); }
+  }
+  if (enemyDmg>0) {
+    h.hp-=enemyDmg;
+    floatNumber(`-${enemyDmg}`,'#ff4060','hero-sprite');
+    animSprite('hero-sprite','hurt-anim');
+    if (stats.thorns>0) {
+      const reflect=Math.round(enemyDmg*stats.thorns); e.hp-=reflect;
+      enemyMsg+=` 🌵 Thorns reflect <b style="color:#a0e040">${reflect}</b>!`;
+      floatNumber(`🌵${reflect}`,'#a0e040','enemy-sprite');
+    }
+  }
+
+  // DoTs
+  enemyMsg = applyDoTs(e, h, stats, enemyMsg);
+  h.mp=Math.min(stats.maxMp, h.mp+(stats.mpRegen||5));
+
+  setMessage(enemyMsg); renderHero(); renderEnemy(); renderHeroFullStats();
+  await sleep(280);
+
+  if (h.hp<=0) {
+    h.hp=0; renderHero();
+    document.getElementById('hero-sprite').classList.add('dead');
+    await sleep(600); showGameOver(); return;
+  }
+  if (e.hp<=0) { await handleEnemyDeath(e, stats); return; }
+  setBusy(false);
+}
+
+function applyDoTs(e, h, stats, msg) {
+  // Enemy bleed
+  if (e.bleeding>0) { const bd=e.bleedDmg; e.hp-=bd; e.bleeding--; floatNumber(`🩸${bd}`,'#ff2040','enemy-sprite'); msg+=` 🩸 Bleed ${bd}.`; }
+  // Enemy burn
+  if (e.burning>0) { const bd=e.burnDmg||Math.round(e.maxHp*0.04); e.hp-=bd; e.burning--; floatNumber(`🔥${bd}`,'#ff6020','enemy-sprite'); msg+=` 🔥 Burn ${bd}.`; }
+  // Hero poison
+  if (h.poison) { const pd=Math.max(1,Math.round(stats.maxHp*0.05)); h.hp-=pd; floatNumber(`☠️${pd}`,'#a0e040','hero-sprite'); msg+=` ☠️ Poison ${pd}.`; }
+  // Hero bleed
+  if (h.bleedTurns>0) { h.hp-=h.bleed; h.bleedTurns--; }
+  setMessage(msg);
+  return msg;
+}
+
+async function handleEnemyDeath(e, stats) {
+  e.hp=0; renderEnemy(); animSprite('enemy-sprite','dead');
+  state.kills++; state.score+=e.xp*state.wave;
+  const goldEarned=Math.round(e.gold*(stats.goldBonus||1));
+  state.gold+=goldEarned; floatGold(goldEarned,'enemy-sprite');
+  state.hero.xp+=e.xp;
+  let levelMsg='';
+  if (state.hero.xp>=state.hero.level*60) {
+    state.hero.level++;
+    state.hero.xp=0; state.hero.maxHp+=15; state.hero.hp=Math.min(stats.maxHp,state.hero.hp+25);
+    state.hero.maxMp+=10; state.hero.atk+=2;
+    levelMsg=` <b style="color:#f0c040">⬆️ LEVEL ${state.hero.level}!</b>`;
+  }
+  // Gear drop
+  const dropChance = 0.28 + state.wave*0.025 + (e.isBoss ? 0.35 : 0);
+  if (Math.random()<dropChance) {
+    const minR = e.isBoss ? 'uncommon' : 'common';
+    const gear=generateGear(state.wave, minR);
+    if (addToInventory(gear)) { showLootPopup(gear); renderInventory(); }
+    else setMessage(`⚠️ Inventory full! Sell some items.`);
+  }
+  const deathMsgs = ['slain','vanquished','destroyed','defeated'];
+  const verb = deathMsgs[Math.floor(Math.random()*deathMsgs.length)];
+  setMessage(`☠️ <b style="color:#f0c040">${e.name}</b> ${verb}! +${e.xp}XP <b style="color:#ffd700">+${goldEarned}💰</b>${levelMsg}`);
+  renderStats(); renderHero();
+  await sleep(1100);
+  if (state.enemyQueue.length>0) {
+    nextEnemy();
+    const newE = state.currentEnemy;
+    const bossMsg = newE.isBoss ? ' ⚠️ <b style="color:#ff9020">BOSS!</b>' : '';
+    setMessage(`⚡ Next foe: <b style="color:#e06060">${newE.name}</b>${bossMsg}`);
+    setBusy(false); return;
+  } else { setBusy(false); waveComplete(); return; }
+}
+
+// ============================================================
+// SHOP / UPGRADES
+// ============================================================
+const UPGRADE_CATALOG = [
+  { id:'atk_up',   icon:'⚔️', name:'SHARPENED BLADE', desc:'+5 ATK',         baseCost:40, costScaling:1.6, maxLevel:6, apply:(h)=>{h.atk+=5;},                    type:'stat' },
+  { id:'def_up',   icon:'🛡️', name:'IRON ARMOR',      desc:'+5 DEF',         baseCost:35, costScaling:1.6, maxLevel:6, apply:(h)=>{h.def+=5;},                    type:'stat' },
+  { id:'hp_up',    icon:'❤️', name:'VITALITY ORB',    desc:'+30 Max HP',     baseCost:50, costScaling:1.5, maxLevel:6, apply:(h)=>{h.maxHp+=30;h.hp=Math.min(h.maxHp,h.hp+30);}, type:'stat' },
+  { id:'mp_up',    icon:'🔷', name:'MANA CRYSTAL',    desc:'+20 MP +2regen', baseCost:40, costScaling:1.5, maxLevel:5, apply:(h)=>{h.maxMp+=20;h.mp=Math.min(h.maxMp,h.mp+20);h.mpRegen+=2;}, type:'stat' },
+  { id:'crit_up',  icon:'💥', name:'ASSASSIN EDGE',   desc:'+8% crit',       baseCost:60, costScaling:1.8, maxLevel:5, apply:(h)=>{h.critBonus+=0.08;},            type:'passive' },
+  { id:'lifesteal',icon:'🩸', name:'VAMPIRIC FANG',   desc:'+12% lifesteal', baseCost:80, costScaling:2.0, maxLevel:4, apply:(h)=>{h.lifeSteal+=0.12;},            type:'passive' },
+  { id:'thorns',   icon:'🌵', name:'THORN MAIL',      desc:'+20% reflect',   baseCost:70, costScaling:1.8, maxLevel:3, apply:(h)=>{h.thorns+=0.2;},               type:'passive' },
+  { id:'potion',   icon:'🧪', name:'MEGA POTION',     desc:'Restore 80 HP',  baseCost:40, costScaling:1.3, maxLevel:99,apply:(h)=>{h.hp=Math.min(h.maxHp,h.hp+80);}, type:'consumable' },
+  { id:'elixir',   icon:'✨', name:'MANA ELIXIR',     desc:'Restore 50 MP',  baseCost:35, costScaling:1.3, maxLevel:99,apply:(h)=>{h.mp=Math.min(h.maxMp,h.mp+50);}, type:'consumable' },
+  { id:'antidote', icon:'💚', name:'ANTIDOTE',        desc:'Cure all ailments',baseCost:20,costScaling:1.2,maxLevel:99,apply:(h)=>{h.poison=false;h.bleedTurns=0;h.burning=0;}, type:'consumable' },
+  { id:'gold_find',icon:'🪙', name:'LUCKY CHARM',     desc:'+30% gold',      baseCost:55, costScaling:1.9, maxLevel:4, apply:(h)=>{h.goldBonus+=0.3;},             type:'passive' },
+  { id:'mp_saver', icon:'💎', name:'ARCANE RING',     desc:'-20% spell cost',baseCost:65, costScaling:1.8, maxLevel:3, apply:(h)=>{h.mpDiscount=Math.max(0.3,h.mpDiscount-0.2);}, type:'passive' },
+  { id:'fullheal', icon:'🌟', name:'DIVINE ELIXIR',   desc:'Full HP restore', baseCost:120,costScaling:1.6,maxLevel:99,apply:(h,_,s)=>{ const gs=getHeroStats(); h.hp=gs.maxHp; h.poison=false;}, type:'consumable' },
+];
+function getUpgLvl(id){return state.upgradeLevels[id]||0;}
+function getUpgCost(u){return Math.round(u.baseCost*Math.pow(u.costScaling,getUpgLvl(u.id)));}
+function toggleShop(){
+  state.shopOpen=!state.shopOpen;
+  document.getElementById('shop-panel').classList.toggle('open',state.shopOpen);
+  const btn=document.getElementById('shop-toggle-btn');
+  btn.innerHTML=(state.shopOpen?'🔒 CLOSE SHOP ':'🏪 UPGRADE SHOP ')+`<span id="shop-gold-badge" style="background:#201000;padding:2px 7px;border-radius:2px;margin-left:6px">💰 ${state.gold}</span>`;
+  renderShop();
+}
+function buyUpgrade(id){
+  if(state.busy)return;
+  const u=UPGRADE_CATALOG.find(x=>x.id===id); if(!u)return;
+  const lvl=getUpgLvl(id); if(lvl>=u.maxLevel)return;
+  const cost=getUpgCost(u); if(state.gold<cost){setMessage(`💰 Need <b style="color:#ffd700">${cost}g</b>!`);return;}
+  state.gold-=cost; state.upgradeLevels[id]=lvl+1; u.apply(state.hero,lvl+1);
+  const el=document.querySelector(`[data-upg-id="${id}"]`);
+  if(el){el.style.animation='purchasePulse 0.5s ease';setTimeout(()=>el.style.animation='',500);}
+  renderAll(); setMessage(`🛒 Bought <b style="color:#ffd700">${u.name}</b>!`);
+}
+function renderShop(){
+  const grid=document.getElementById('shop-grid'); grid.innerHTML='';
+  UPGRADE_CATALOG.forEach(u=>{
+    const lvl=getUpgLvl(u.id), cost=getUpgCost(u), maxed=u.maxLevel!==99&&lvl>=u.maxLevel, cantAfford=state.gold<cost&&!maxed, isC=u.type==='consumable';
+    const el=document.createElement('div');
+    el.className='shop-item'+(maxed?' maxed':'')+(cantAfford?' cant-afford':'');
+    el.dataset.upgId=u.id; if(!maxed)el.onclick=()=>buyUpgrade(u.id);
+    let pips='';
+    if(!isC&&u.maxLevel<99) pips=`<div class="level-pips">${Array.from({length:u.maxLevel},(_,i)=>`<div class="pip${i<lvl?' filled':''}"></div>`).join('')}</div>`;
+    el.innerHTML=`<div class="shop-item-icon">${u.icon}</div><div class="shop-item-name">${u.name}</div><div class="shop-item-desc">${u.desc}</div>${pips}<div class="shop-item-cost">${maxed?'✅ MAXED':`💰 ${cost}g`}</div>${!isC&&lvl>0?`<div class="upgrade-badge">LVL ${lvl}</div>`:''}`;
+    grid.appendChild(el);
+  });
+}
+
+// ============================================================
+// WAVE / GAME OVER
+// ============================================================
+function waveComplete() {
+  const ov=document.getElementById('overlay');
+  const isTrader = isTraderWave(state.wave);
+  const isFinal = state.wave >= 20;
+
+  document.getElementById('overlay-icon').textContent = isFinal ? '🏆' : (isTrader ? '🧝' : '⭐');
+  document.getElementById('overlay-title').textContent = `WAVE ${state.wave} CLEARED!`;
+  document.getElementById('overlay-title').style.color = '#f0c040';
+  const hpHeal = 40 + Math.round(state.wave * 2);
+  document.getElementById('overlay-sub').textContent = `Score: ${state.score} | HP +${hpHeal} restored${isTrader?' | 🧝 TRADER INCOMING!':''}`;
+  document.getElementById('overlay-gold').textContent = `💰 Gold: ${state.gold}`;
+  const btn=document.getElementById('overlay-btn');
+  if (isFinal) {
+    btn.textContent = '🏆 VICTORY! PLAY AGAIN';
+    btn.onclick = restartGame;
+  } else if (isTrader) {
+    btn.textContent = '🧝 VISIT TRADER ▶';
+    btn.onclick = () => {
+      ov.style.display='none';
+      state.wave++;
+      const stats=getHeroStats();
+      state.hero.hp=Math.min(stats.maxHp, state.hero.hp+hpHeal);
+      state.hero.mp=Math.min(stats.maxMp, state.hero.mp+30);
+      state.hero.poison=false; state.hero.shielded=0; state.hero.bleedTurns=0; state.hero.burning=0;
+      document.getElementById('hero-sprite').className='char-sprite';
+      buildWave(state.wave);
+      renderAll(); setBusy(false);
+      // Show trader before combat
+      openTrader(state.wave-1);
+    };
+  } else {
+    btn.textContent = `WAVE ${state.wave+1} ▶`;
+    btn.onclick = () => {
+      ov.style.display='none';
+      state.wave++;
+      const stats=getHeroStats();
+      state.hero.hp=Math.min(stats.maxHp, state.hero.hp+hpHeal);
+      state.hero.mp=Math.min(stats.maxMp, state.hero.mp+30);
+      state.hero.poison=false; state.hero.shielded=0; state.hero.bleedTurns=0; state.hero.burning=0;
+      document.getElementById('hero-sprite').className='char-sprite';
+      buildWave(state.wave);
+      const waveE = state.currentEnemy;
+      const waveIntros = [
+        `⚡ Wave ${state.wave} begins!`,
+        `🌊 The next wave approaches!`,
+        `⚔️ Wave ${state.wave} — enemies grow stronger!`,
+        `💀 Another horde descends on wave ${state.wave}!`,
+        `🔥 Wave ${state.wave}: No retreat, no surrender!`,
+      ];
+      const intro = waveIntros[Math.min(state.wave-1, waveIntros.length-1)];
+      setMessage(`${intro} First foe: <b style="color:#e06060">${waveE.name}</b>!`);
+      renderAll(); setBusy(false);
+    };
+  }
+  ov.style.display='flex';
+}
+
+function showGameOver() {
+  state.gameOver=true;
+  const ov=document.getElementById('overlay');
+  document.getElementById('overlay-icon').textContent='💀';
+  document.getElementById('overlay-title').textContent='GAME OVER';
+  document.getElementById('overlay-title').style.color='#e03050';
+  document.getElementById('overlay-sub').textContent=`Wave ${state.wave} | Score: ${state.score} | Kills: ${state.kills}`;
+  document.getElementById('overlay-gold').textContent=`💰 Gold earned: ${state.gold}`;
+  document.getElementById('overlay-btn').textContent='PLAY AGAIN';
+  document.getElementById('overlay-btn').onclick=restartGame;
+  ov.style.display='flex';
+}
+
+function restartGame() {
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('hero-sprite').className='char-sprite';
+  document.getElementById('game-screen').style.display='none';
+  document.getElementById('class-select-screen').style.display='block';
+  document.querySelectorAll('.class-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('start-btn').disabled=true;
+  document.getElementById('start-btn').textContent='SELECT A CLASS TO BEGIN';
+  selectedClass=null; state=null;
+}
+
+// ============================================================
+// CHEAT MENU
+// ============================================================
+let cheatVisible=false, godMode=false, cheatTimer=null;
+document.addEventListener('keydown',e=>{
+  if(e.key==='`'||e.key==='~'){
+    cheatVisible=!cheatVisible;
+    const m=document.getElementById('cheat-menu');
+    if(cheatVisible){m.classList.add('visible');document.getElementById('cheat-gold-input').focus();}
+    else m.classList.remove('visible');
+  }
+  if(e.key==='Enter'&&document.activeElement===document.getElementById('cheat-gold-input'))cheatAddGold();
+});
+function cheatMsg(msg){const el=document.getElementById('cheat-status');el.textContent=msg;el.classList.add('show');clearTimeout(cheatTimer);cheatTimer=setTimeout(()=>el.classList.remove('show'),2000);}
+function cheatAddGold(){if(!state)return;const v=parseInt(document.getElementById('cheat-gold-input').value)||500;state.gold+=Math.max(1,v);renderStats();if(state.shopOpen)renderShop();cheatMsg(`+${v}g!`);if(state.hero)floatGold(v,'hero-sprite');setMessage(`🎰 CHEAT: <b style="color:#ffd700">+${v} GOLD</b>`);}
+function cheatFullHp(){if(!state)return;const s=getHeroStats();state.hero.hp=s.maxHp;state.hero.poison=false;state.hero.shielded=0;renderHero();cheatMsg('HP restored!');}
+function cheatFullMp(){if(!state)return;const s=getHeroStats();state.hero.mp=s.maxMp;renderHero();cheatMsg('MP restored!');}
+function cheatLevelUp(){if(!state)return;const h=state.hero;h.level++;h.maxHp+=15;h.hp=Math.min(h.maxHp,h.hp+20);h.maxMp+=10;h.atk+=3;h.xp=0;renderHero();renderStats();cheatMsg(`Level ${h.level}!`);setMessage(`⬆️ CHEAT: <b style="color:#f0c040">LEVEL ${h.level}!</b>`);}
+function cheatKillEnemy(){if(!state||!state.currentEnemy||state.busy)return;state.currentEnemy.hp=0;renderEnemy();animSprite('enemy-sprite','dead');cheatMsg('Enemy killed!');}
+function cheatNukeWave(){if(!state||state.busy)return;state.enemyQueue=[];if(state.currentEnemy){state.currentEnemy.hp=0;renderEnemy();animSprite('enemy-sprite','dead');}cheatMsg('Wave nuked!');renderEnemyQueue();}
+function cheatToggleGod(){godMode=!godMode;document.getElementById('god-badge').classList.toggle('on',godMode);cheatMsg(godMode?'★ GOD MODE ON ★':'God mode off.');}
+function cheatGiveLegendary(){if(!state)return;const gear=generateGear(10,'legendary');if(addToInventory(gear)){showLootPopup(gear);renderInventory();cheatMsg('Legendary added!');}else cheatMsg('Inventory full!');}
+// God mode hook
+const _rh=renderHero;
+window.renderHero=function(){if(godMode&&state&&state.hero&&!state.gameOver){const s=getHeroStats();state.hero.hp=s.maxHp;state.hero.poison=false;}_rh();};
+// Add legendary cheat button
+document.querySelector('.cheat-body').insertAdjacentHTML('beforeend',`<div><div class="cheat-label">🌟 GEAR CHEAT</div><button class="cbtn" style="width:100%;background:#201030;color:#ff9020;border:1px solid #804010;font-family:'Press Start 2P',monospace;font-size:0.35rem;padding:7px;border-radius:3px;cursor:pointer" onclick="cheatGiveLegendary()">🌟 GIVE LEGENDARY ITEM</button></div>`);
+document.querySelector('.cheat-body').insertAdjacentHTML('beforeend',`<div><button class="cbtn" style="width:100%;background:#001020;color:#40c0ff;border:1px solid #104080;font-family:'Press Start 2P',monospace;font-size:0.35rem;padding:7px;border-radius:3px;cursor:pointer" onclick="if(state){openTrader(state.wave);cheatMsg('Trader opened!');}">🧝 OPEN TRADER</button></div>`);
+</script>
+</body>
+</html>
